@@ -7,12 +7,14 @@ import { X } from 'lucide-react'
 interface User {
   id: string
   email: string
+  name?: string
   role: 'admin' | 'user'
   isActive: boolean
 }
 
 interface UserFormData {
   email: string
+  name?: string
   password: string
   role: 'admin' | 'user'
   isActive: boolean
@@ -32,6 +34,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
     if (user) {
       reset({
         email: user.email,
+        name: user.name || '',
         password: '',
         role: user.role,
         isActive: user.isActive,
@@ -39,6 +42,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
     } else {
       reset({
         email: '',
+        name: '',
         password: '',
         role: 'user',
         isActive: true,
@@ -90,6 +94,18 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
             {errors.email && (
               <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
             )}
+          </div>
+
+          <div>
+            <label htmlFor="name" className="block text-sm font-medium text-gray-700">
+              Name (Optional)
+            </label>
+            <input
+              {...register('name')}
+              type="text"
+              className="input"
+              placeholder="Enter full name"
+            />
           </div>
 
           <div>

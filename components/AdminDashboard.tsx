@@ -11,6 +11,7 @@ import WalletModal from './WalletModal'
 interface User {
   id: string
   email: string
+  name?: string
   role: 'admin' | 'user'
   isActive: boolean
   lastLoginAt: string
@@ -143,7 +144,12 @@ export default function AdminDashboard() {
             <div className="flex justify-between items-start">
               <div className="flex-1">
                 <div className="flex items-center space-x-3">
-                  <h3 className="text-lg font-medium text-gray-900">{user.email}</h3>
+                  <h3 className="text-lg font-medium text-gray-900">
+                    {user.name || user.email}
+                  </h3>
+                  {user.name && (
+                    <p className="text-sm text-gray-500">{user.email}</p>
+                  )}
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                     user.role === 'admin' 
                       ? 'bg-purple-100 text-purple-800' 
