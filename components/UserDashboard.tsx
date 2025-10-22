@@ -1,0 +1,171 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
+import api from '@/lib/api'
+import toast from 'react-hot-toast'
+import { Plus, Edit, Trash2, Wallet } from 'lucide-react'
+import WalletModal from './WalletModal'
+
+interface Wallet {
+  id: string
+  address: string
+  label: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export default function UserDashboard() {
+  const { user } = useAuth()
+  const [wallets, setWallets] = useState<Wallet[]>([])
+  const [loading, setLoading] = useState(true)
+  const [showWalletModal, setShowWalletModal] = useState(false)
+  const [editingWallet, setEditingWallet] = useState<Wallet | null>(null)
+
+  useEffect(() => {
+    fetchWallets()
+  }, [])
+
+  const fetchWallets = async () => {
+    try {
+      const response = await api.get('/wallets')
+      setWallets(response.data)
+    } catch (error) {
+      toast.error('Failed to fetch wallets')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleCreateWallet = async (walletData: any) => {
+    try {
+      await api.post('/wallets', walletData)
+      toast.success('Wallet added successfully')
+      fetchWallets()
+      setShowWalletModal(false)
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to add wallet')
+    }
+  }
+
+  const handleUpdateWallet = async (walletData: any) => {
+    if (!editingWallet) return
+
+    try {
+      await api.patch(`/wallets/${editingWallet.id}`, walletData)
+      toast.success('Wallet updated successfully')
+      fetchWallets()
+      setShowWalletModal(false)
+      setEditingWallet(null)
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to update wallet')
+    }
+  }
+
+  const handleDeleteWallet = async (walletId: string) => {
+    if (!confirm('Are you sure you want to delete this wallet?')) return
+
+    try {
+      await api.delete(`/wallets/${walletId}`)
+      toast.success('Wallet deleted successfully')
+      fetchWallets()
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to delete wallet')
+    }
+  }
+
+  const handleEditWallet = (wallet: Wallet) => {
+    setEditingWallet(wallet)
+    setShowWalletModal(true)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary-600"></div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold text-gray-900">My Wallets</h2>
+        <button
+          onClick={() => {
+            setEditingWallet(null)
+            setShowWalletModal(true)
+          }}
+          className="btn btn-primary flex items-center space-x-2"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Add Wallet</span>
+        </button>
+      </div>
+
+      <div className="grid gap-4">
+        {wallets.length === 0 ? (
+          <div className="text-center py-12">
+            <Wallet className="mx-auto h-12 w-12 text-gray-400" />
+            <h3 className="mt-2 text-sm font-medium text-gray-900">No wallets</h3>
+            <p className="mt-1 text-sm text-gray-500">Get started by adding a wallet address.</p>
+          </div>
+        ) : (
+          wallets.map((wallet) => (
+            <div key={wallet.id} className="card p-6">
+              <div className="flex justify-between items-start">
+                <div className="flex-1">
+                  <div className="flex items-center space-x-3">
+                    <h3 className="text-lg font-mono text-gray-900">{wallet.address}</h3>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                      wallet.isActive 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {wallet.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                  {wallet.label && (
+                    <p className="text-sm text-gray-500 mt-1">{wallet.label}</p>
+                  )}
+                  <p className="text-sm text-gray-500 mt-1">
+                    Added: {new Date(wallet.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <button
+                    onClick={() => handleEditWallet(wallet)}
+                    className="p-2 text-gray-400 hover:text-primary-600"
+                    title="Edit Wallet"
+                  >
+                    <Edit className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteWallet(wallet.id)}
+                    className="p-2 text-gray-400 hover:text-red-600"
+                    title="Delete Wallet"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
+      {showWalletModal && (
+        <WalletModal
+          user={user}
+          wallet={editingWallet}
+          onClose={() => {
+            setShowWalletModal(false)
+            setEditingWallet(null)
+          }}
+          onSubmit={editingWallet ? handleUpdateWallet : handleCreateWallet}
+        />
+      )}
+    </div>
+  )
+}

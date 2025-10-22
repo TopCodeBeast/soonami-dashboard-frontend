@@ -1,0 +1,160 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { X } from 'lucide-react'
+
+interface User {
+  id: string
+  email: string
+  role: 'admin' | 'user'
+  isActive: boolean
+}
+
+interface UserFormData {
+  email: string
+  password: string
+  role: 'admin' | 'user'
+  isActive: boolean
+}
+
+interface UserModalProps {
+  user: User | null
+  onClose: () => void
+  onSubmit: (data: UserFormData) => void
+}
+
+export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
+  const [isLoading, setIsLoading] = useState(false)
+  const { register, handleSubmit, formState: { errors }, reset } = useForm<UserFormData>()
+
+  useEffect(() => {
+    if (user) {
+      reset({
+        email: user.email,
+        password: '',
+        role: user.role,
+        isActive: user.isActive,
+      })
+    } else {
+      reset({
+        email: '',
+        password: '',
+        role: 'user',
+        isActive: true,
+      })
+    }
+  }, [user, reset])
+
+  const handleFormSubmit = async (data: UserFormData) => {
+    setIsLoading(true)
+    try {
+      await onSubmit(data)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+      <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+        <div className="flex justify-between items-center mb-4">
+          <h3 className="text-lg font-medium text-gray-900">
+            {user ? 'Edit User' : 'Add New User'}
+          </h3>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-600"
+          >
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
+              Email
+            </label>
+            <input
+              {...register('email', {
+                required: 'Email is required',
+                pattern: {
+                  value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                  message: 'Invalid email address'
+                }
+              })}
+              type="email"
+              className="input"
+              placeholder="Enter email"
+            />
+            {errors.email && (
+              <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
+              Password {user && '(leave blank to keep current)'}
+            </label>
+            <input
+              {...register('password', {
+                required: !user ? 'Password is required' : false,
+                minLength: {
+                  value: 6,
+                  message: 'Password must be at least 6 characters'
+                }
+              })}
+              type="password"
+              className="input"
+              placeholder="Enter password"
+            />
+            {errors.password && (
+              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="role" className="block text-sm font-medium text-gray-700">
+              Role
+            </label>
+            <select
+              {...register('role')}
+              className="input"
+            >
+              <option value="user">User</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+
+          <div className="flex items-center">
+            <input
+              {...register('isActive')}
+              type="checkbox"
+              className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+            />
+            <label htmlFor="isActive" className="ml-2 block text-sm text-gray-900">
+              Active
+            </label>
+          </div>
+
+          <div className="flex justify-end space-x-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="btn btn-primary disabled:opacity-50"
+            >
+              {isLoading ? 'Saving...' : (user ? 'Update' : 'Create')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}

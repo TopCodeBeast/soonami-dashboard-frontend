@@ -1,0 +1,94 @@
+'use client'
+
+import React, { createContext, useContext, useEffect, useState } from 'react'
+import Cookies from 'js-cookie'
+import api from '@/lib/api'
+
+interface User {
+  id: string
+  email: string
+  role: 'admin' | 'user'
+  isActive: boolean
+  lastLoginAt: string
+  createdAt: string
+  updatedAt: string
+  wallets: Wallet[]
+}
+
+interface Wallet {
+  id: string
+  address: string
+  label: string
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+interface AuthContextType {
+  user: User | null
+  loading: boolean
+  login: (email: string, password: string) => Promise<void>
+  logout: () => void
+  isAdmin: boolean
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined)
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const initAuth = async () => {
+      const token = Cookies.get('accessToken')
+      if (token) {
+        try {
+          const response = await api.get('/users/profile')
+          setUser(response.data)
+        } catch (error) {
+          console.error('Auth initialization failed:', error)
+          Cookies.remove('accessToken')
+          Cookies.remove('refreshToken')
+        }
+      }
+      setLoading(false)
+    }
+
+    initAuth()
+  }, [])
+
+  const login = async (email: string, password: string) => {
+    try {
+      const response = await api.post('/auth/login', { email, password })
+      const { accessToken, refreshToken, user: userData } = response.data
+
+      Cookies.set('accessToken', accessToken, { expires: 1 })
+      Cookies.set('refreshToken', refreshToken, { expires: 7 })
+      setUser(userData)
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Login failed')
+    }
+  }
+
+  const logout = () => {
+    Cookies.remove('accessToken')
+    Cookies.remove('refreshToken')
+    setUser(null)
+  }
+
+  const isAdmin = user?.role === 'admin'
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, logout, isAdmin }}>
+      {children}
+    </AuthContext.Provider>
+  )
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext)
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider')
+  }
+  return context
+}
