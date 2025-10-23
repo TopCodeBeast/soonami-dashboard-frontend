@@ -1,0 +1,164 @@
+'use client'
+
+import { useState } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
+import { 
+  Home, 
+  Users, 
+  BarChart3, 
+  Settings, 
+  LogOut, 
+  Menu, 
+  X,
+  Wallet
+} from 'lucide-react'
+
+interface SidebarProps {
+  currentPage: string
+  onPageChange: (page: string) => void
+}
+
+export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
+  const [isCollapsed, setIsCollapsed] = useState(false)
+  const { user, logout } = useAuth()
+
+  const menuItems = [
+    {
+      id: 'dashboard',
+      label: 'Dashboard',
+      icon: Home,
+      adminOnly: false
+    },
+    {
+      id: 'users',
+      label: 'User Management',
+      icon: Users,
+      adminOnly: true
+    },
+    {
+      id: 'analytics',
+      label: 'Analytics',
+      icon: BarChart3,
+      adminOnly: true
+    },
+    {
+      id: 'wallets',
+      label: 'Wallets',
+      icon: Wallet,
+      adminOnly: false
+    },
+    {
+      id: 'settings',
+      label: 'Settings',
+      icon: Settings,
+      adminOnly: false
+    }
+  ]
+
+  const filteredMenuItems = menuItems.filter(item => 
+    !item.adminOnly || user?.role === 'admin'
+  )
+
+  return (
+    <>
+      {/* Mobile overlay */}
+      {!isCollapsed && (
+        <div 
+          className="fixed inset-0 bg-gray-600 bg-opacity-75 z-20 lg:hidden"
+          onClick={() => setIsCollapsed(true)}
+        />
+      )}
+
+      {/* Sidebar */}
+      <div className={`
+        fixed top-0 left-0 h-full bg-white shadow-lg z-30 transition-all duration-300
+        ${isCollapsed ? 'w-16' : 'w-64'}
+        lg:translate-x-0 ${isCollapsed ? '-translate-x-full lg:translate-x-0' : 'translate-x-0'}
+      `}>
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b border-gray-200">
+          {!isCollapsed && (
+            <h1 className="text-xl font-bold text-gray-900">
+              Soonami Dashboard
+            </h1>
+          )}
+          <button
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className="p-2 rounded-md hover:bg-gray-100 lg:hidden"
+          >
+            {isCollapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
+          </button>
+        </div>
+
+        {/* User Info */}
+        {!isCollapsed && (
+          <div className="p-4 border-b border-gray-200">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
+                <span className="text-primary-600 font-medium text-sm">
+                  {user?.email?.charAt(0).toUpperCase()}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-gray-900 truncate">
+                  {user?.name || user?.email}
+                </p>
+                <p className="text-xs text-gray-500 truncate">
+                  {user?.email}
+                </p>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800 mt-1">
+                  {user?.role}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Navigation */}
+        <nav className="flex-1 p-4">
+          <ul className="space-y-2">
+            {filteredMenuItems.map((item) => {
+              const Icon = item.icon
+              const isActive = currentPage === item.id
+              
+              return (
+                <li key={item.id}>
+                  <button
+                    onClick={() => onPageChange(item.id)}
+                    className={`
+                      w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors
+                      ${isActive 
+                        ? 'bg-primary-100 text-primary-700' 
+                        : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                      }
+                      ${isCollapsed ? 'justify-center' : 'justify-start'}
+                    `}
+                    title={isCollapsed ? item.label : undefined}
+                  >
+                    <Icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+                    {!isCollapsed && item.label}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+
+        {/* Logout */}
+        <div className="p-4 border-t border-gray-200">
+          <button
+            onClick={logout}
+            className={`
+              w-full flex items-center px-3 py-2 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-100 hover:text-gray-900 transition-colors
+              ${isCollapsed ? 'justify-center' : 'justify-start'}
+            `}
+            title={isCollapsed ? 'Logout' : undefined}
+          >
+            <LogOut className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+            {!isCollapsed && 'Logout'}
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}

@@ -8,6 +8,7 @@ interface User {
   id: string
   email: string
   name?: string
+  gem: number
   role: 'admin' | 'user'
   isActive: boolean
 }
@@ -15,6 +16,7 @@ interface User {
 interface UserFormData {
   email: string
   name?: string
+  gem: number
   password: string
   role: 'admin' | 'user'
   isActive: boolean
@@ -35,6 +37,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
       reset({
         email: user.email,
         name: user.name || '',
+        gem: user.gem || 0,
         password: '',
         role: user.role,
         isActive: user.isActive,
@@ -43,6 +46,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
       reset({
         email: '',
         name: '',
+        gem: 0,
         password: '',
         role: 'user',
         isActive: true,
@@ -106,6 +110,24 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
               className="input"
               placeholder="Enter full name"
             />
+          </div>
+
+          <div>
+            <label htmlFor="gem" className="block text-sm font-medium text-gray-700">
+              Gems
+            </label>
+            <input
+              {...register('gem', {
+                valueAsNumber: true,
+                min: { value: 0, message: 'Gems cannot be negative' }
+              })}
+              type="number"
+              className="input"
+              placeholder="Enter gem amount"
+            />
+            {errors.gem && (
+              <p className="mt-1 text-sm text-red-600">{errors.gem.message}</p>
+            )}
           </div>
 
           <div>
