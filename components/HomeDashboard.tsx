@@ -12,8 +12,7 @@ import {
   Calendar,
   Activity,
   ArrowUpRight,
-  ArrowDownRight,
-  RefreshCw
+  ArrowDownRight
 } from 'lucide-react'
 import {
   Chart as ChartJS,
@@ -53,14 +52,6 @@ interface DashboardStats {
   registrationActivity: ChartData[]
 }
 
-interface RecentActivity {
-  id: string
-  action: string
-  user: string
-  timestamp: string
-  type: 'login' | 'registration' | 'wallet' | 'profile'
-}
-
 export default function HomeDashboard() {
   const [stats, setStats] = useState<DashboardStats>({
     totalUsers: 0,
@@ -70,7 +61,6 @@ export default function HomeDashboard() {
     loginActivity: [],
     registrationActivity: []
   })
-  const [recentActivities, setRecentActivities] = useState<RecentActivity[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d'>('7d')
 
@@ -81,45 +71,53 @@ export default function HomeDashboard() {
   const fetchDashboardData = async () => {
     try {
       setLoading(true)
-      
-      // Fetch dashboard statistics
-      const [statsResponse, loginActivityResponse, registrationActivityResponse, activitiesResponse] = await Promise.all([
-        api.get('/dashboard/stats'),
-        api.get(`/dashboard/login-activity?period=${selectedPeriod}`),
-        api.get(`/dashboard/registration-activity?period=${selectedPeriod}`),
-        api.get('/dashboard/recent-activities?limit=5')
-      ])
-      
-      setStats({
-        totalUsers: statsResponse.data.totalUsers || 0,
-        activeUsers: statsResponse.data.activeUsers || 0,
-        newUsersToday: statsResponse.data.newUsersToday || 0,
-        loginsToday: statsResponse.data.loginsToday || 0,
-        loginActivity: loginActivityResponse.data || [],
-        registrationActivity: registrationActivityResponse.data || []
-      })
-      
-      setRecentActivities(activitiesResponse.data || [])
-      
-    } catch (error: any) {
-      console.error('Failed to fetch dashboard data:', error)
-      toast.error('Failed to load dashboard data')
-      
-      // Fallback to empty data on error
-      setStats({
-        totalUsers: 0,
-        activeUsers: 0,
-        newUsersToday: 0,
-        loginsToday: 0,
-        loginActivity: [],
-        registrationActivity: []
-      })
-      setRecentActivities([])
+      // Mock data for now - replace with actual API calls
+      const mockData: DashboardStats = {
+        totalUsers: 1247,
+        activeUsers: 892,
+        newUsersToday: 23,
+        loginsToday: 156,
+        loginActivity: generateMockChartData(selectedPeriod, 'login'),
+        registrationActivity: generateMockChartData(selectedPeriod, 'registration')
+      }
+      setStats(mockData)
+    } catch (error) {
+      toast.error('Failed to fetch dashboard data')
     } finally {
       setLoading(false)
     }
   }
 
+  const generateMockChartData = (period: string, type: 'login' | 'registration'): ChartData[] => {
+    const days = period === '7d' ? 7 : period === '30d' ? 30 : 90
+    const data: ChartData[] = []
+    
+    for (let i = days - 1; i >= 0; i--) {
+      const date = new Date()
+      date.setDate(date.getDate() - i)
+      
+      // Generate realistic mock data with trends
+      let baseCount
+      if (type === 'login') {
+        baseCount = Math.floor(Math.random() * 150) + 80
+        // Add some trending behavior
+        if (i < days * 0.3) baseCount += 20 // Recent days higher
+      } else {
+        baseCount = Math.floor(Math.random() * 30) + 10
+        // Registration tends to be higher on weekdays
+        if (date.getDay() >= 1 && date.getDay() <= 5) baseCount += 15
+      }
+      
+      const weekendMultiplier = date.getDay() === 0 || date.getDay() === 6 ? 0.6 : 1
+      
+      data.push({
+        date: date.toISOString().split('T')[0],
+        count: Math.floor(baseCount * weekendMultiplier)
+      })
+    }
+    
+    return data
+  }
 
   const getChartData = (data: ChartData[], label: string, color: string) => {
     return {
@@ -293,39 +291,28 @@ export default function HomeDashboard() {
         </div>
         
         <div className="h-80">
-          {data.length > 0 ? (
-            chartType === 'line' ? (
-              <Line data={chartData} options={chartOptions} />
-            ) : (
-              <Bar data={chartData} options={chartOptions} />
-            )
+          {chartType === 'line' ? (
+            <Line data={chartData} options={chartOptions} />
           ) : (
-            <div className="flex items-center justify-center h-full text-gray-500">
-              <div className="text-center">
-                <p className="text-lg font-medium">No data available</p>
-                <p className="text-sm">Try selecting a different time period</p>
-              </div>
-            </div>
+            <Bar data={chartData} options={chartOptions} />
           )}
         </div>
         
-        {data.length > 0 && (
-          <div className="mt-4 flex items-center justify-between text-sm">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center">
-                <div className={`w-3 h-3 rounded-full ${color.replace('bg-', 'bg-')} mr-2`}></div>
-                <span className="text-gray-600">Average: {Math.round(data.reduce((sum, d) => sum + d.count, 0) / data.length)}</span>
-              </div>
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full bg-gray-300 mr-2"></div>
-                <span className="text-gray-600">Peak: {Math.max(...data.map(d => d.count))}</span>
-              </div>
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <div className="flex items-center space-x-4">
+            <div className="flex items-center">
+              <div className={`w-3 h-3 rounded-full ${color.replace('bg-', 'bg-')} mr-2`}></div>
+              <span className="text-gray-600">Average: {Math.round(data.reduce((sum, d) => sum + d.count, 0) / data.length)}</span>
             </div>
-            <div className="text-gray-500">
-              Total: {data.reduce((sum, d) => sum + d.count, 0).toLocaleString()}
+            <div className="flex items-center">
+              <div className="w-3 h-3 rounded-full bg-gray-300 mr-2"></div>
+              <span className="text-gray-600">Peak: {Math.max(...data.map(d => d.count))}</span>
             </div>
           </div>
-        )}
+          <div className="text-gray-500">
+            Total: {data.reduce((sum, d) => sum + d.count, 0).toLocaleString()}
+          </div>
+        </div>
       </div>
     )
   }
@@ -346,19 +333,9 @@ export default function HomeDashboard() {
           <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
           <p className="text-gray-600">Welcome back! Here's what's happening with your users.</p>
         </div>
-        <div className="flex items-center space-x-4">
-          <button
-            onClick={fetchDashboardData}
-            disabled={loading}
-            className="flex items-center space-x-2 px-4 py-2 text-sm text-gray-600 hover:text-gray-900 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-          <div className="flex items-center space-x-2 text-sm text-gray-500">
-            <Calendar className="h-4 w-4" />
-            <span>Last updated: {new Date().toLocaleString()}</span>
-          </div>
+        <div className="flex items-center space-x-2 text-sm text-gray-500">
+          <Calendar className="h-4 w-4" />
+          <span>Last updated: {new Date().toLocaleString()}</span>
         </div>
       </div>
 
@@ -421,29 +398,22 @@ export default function HomeDashboard() {
         </div>
         <div className="p-6">
           <div className="space-y-4">
-            {recentActivities.length > 0 ? (
-              recentActivities.map((activity) => (
-                <div key={activity.id} className="flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg">
-                  <div className={`w-2 h-2 rounded-full ${
-                    activity.type === 'login' ? 'bg-blue-500' :
-                    activity.type === 'registration' ? 'bg-green-500' :
-                    activity.type === 'wallet' ? 'bg-purple-500' :
-                    'bg-orange-500'
-                  }`}></div>
-                  <div className="flex-1">
-                    <p className="text-sm text-gray-900">{activity.action}</p>
-                    <p className="text-xs text-gray-500">{activity.user}</p>
-                  </div>
-                  <span className="text-xs text-gray-400">
-                    {new Date(activity.timestamp).toLocaleString()}
-                  </span>
+            {[
+              { action: 'New user registered', user: 'john.doe@example.com', time: '2 minutes ago' },
+              { action: 'User logged in', user: 'jane.smith@example.com', time: '5 minutes ago' },
+              { action: 'Wallet added', user: 'mike.wilson@example.com', time: '12 minutes ago' },
+              { action: 'User updated profile', user: 'sarah.jones@example.com', time: '18 minutes ago' },
+              { action: 'New user registered', user: 'alex.brown@example.com', time: '25 minutes ago' },
+            ].map((activity, index) => (
+              <div key={index} className="flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg">
+                <div className="w-2 h-2 bg-primary-500 rounded-full"></div>
+                <div className="flex-1">
+                  <p className="text-sm text-gray-900">{activity.action}</p>
+                  <p className="text-xs text-gray-500">{activity.user}</p>
                 </div>
-              ))
-            ) : (
-              <div className="text-center py-8 text-gray-500">
-                <p>No recent activity</p>
+                <span className="text-xs text-gray-400">{activity.time}</span>
               </div>
-            )}
+            ))}
           </div>
         </div>
       </div>
