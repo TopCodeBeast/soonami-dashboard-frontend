@@ -17,6 +17,16 @@ interface User {
   lastLoginAt: string
   createdAt: string
   updatedAt: string
+  wallets?: Wallet[]
+}
+
+interface Wallet {
+  id: string
+  address: string
+  label: string
+  userId: string
+  createdAt: string
+  updatedAt: string
 }
 
 export default function UserManagement() {
@@ -53,7 +63,26 @@ export default function UserManagement() {
         filteredUsers = response.data.filter((u: any) => u.role === 'user' || u.role === 'admin')
       }
       
-      setUsers(filteredUsers)
+      // Fetch wallets for each user
+      const usersWithWallets = await Promise.all(
+        filteredUsers.map(async (userData: any) => {
+          try {
+            const walletsResponse = await api.get(`/wallets?userId=${userData.id}`)
+            return {
+              ...userData,
+              wallets: walletsResponse.data || []
+            }
+          } catch (error) {
+            console.warn(`Failed to fetch wallets for user ${userData.id}:`, error)
+            return {
+              ...userData,
+              wallets: []
+            }
+          }
+        })
+      )
+      
+      setUsers(usersWithWallets)
     } catch (error) {
       console.error('Error fetching users:', error)
       toast.error('Failed to fetch users')
@@ -241,7 +270,7 @@ export default function UserManagement() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-lg shadow">
           <div className="flex items-center">
             <div className="p-2 bg-blue-100 rounded-lg">
@@ -277,6 +306,19 @@ export default function UserManagement() {
               {users.reduce((sum, user) => sum + user.gem, 0)}
             </div>
             <div className="text-sm text-gray-600">Across all users</div>
+          </div>
+        </div>
+        <div className="bg-white p-6 rounded-lg shadow">
+          <div className="flex items-center">
+            <div className="p-2 bg-orange-100 rounded-lg">
+              <span className="text-orange-600 font-semibold">Total Wallets</span>
+            </div>
+          </div>
+          <div className="mt-4">
+            <div className="text-2xl font-bold text-gray-900">
+              {users.reduce((sum, user) => sum + (user.wallets?.length || 0), 0)}
+            </div>
+            <div className="text-sm text-gray-600">Connected wallets</div>
           </div>
         </div>
       </div>
@@ -330,6 +372,9 @@ export default function UserManagement() {
                   </div>
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Wallets
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -368,6 +413,22 @@ export default function UserManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString() : 'Never'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <div className="space-y-1">
+                      {user.wallets && user.wallets.length > 0 ? (
+                        user.wallets.map((wallet) => (
+                          <div key={wallet.id} className="flex items-center space-x-2">
+                            <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                              {wallet.address.slice(0, 6)}...{wallet.address.slice(-4)}
+                            </span>
+                            <span className="text-xs text-gray-500">{wallet.label}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="text-gray-400 text-xs">No wallets</span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
