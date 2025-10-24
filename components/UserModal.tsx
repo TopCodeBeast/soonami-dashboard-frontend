@@ -25,10 +25,13 @@ interface UserFormData {
 interface UserModalProps {
   user: User | null
   onClose: () => void
-  onSubmit: (data: UserFormData) => void
+  onSave: (data: UserFormData) => void
+  title: string
+  defaultRole?: 'manager' | 'admin' | 'user'
+  roleOptions?: { value: string; label: string }[]
 }
 
-export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
+export default function UserModal({ user, onClose, onSave, title, defaultRole = 'user', roleOptions }: UserModalProps) {
   const [isLoading, setIsLoading] = useState(false)
   const { register, handleSubmit, formState: { errors }, reset } = useForm<UserFormData>()
 
@@ -48,7 +51,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
         name: '',
         gem: 0,
         password: '',
-        role: 'user',
+        role: defaultRole,
         isActive: true,
       })
     }
@@ -57,7 +60,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
   const handleFormSubmit = async (data: UserFormData) => {
     setIsLoading(true)
     try {
-      await onSubmit(data)
+      await onSave(data)
     } finally {
       setIsLoading(false)
     }
@@ -68,7 +71,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
       <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-lg font-medium text-gray-900">
-            {user ? 'Edit User' : 'Add New User'}
+            {title}
           </h3>
           <button
             onClick={onClose}
@@ -159,9 +162,17 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
               {...register('role')}
               className="input"
             >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-              <option value="manager">Manager</option>
+              {roleOptions ? roleOptions.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              )) : (
+                <>
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
+                  <option value="manager">Manager</option>
+                </>
+              )}
             </select>
           </div>
 

@@ -10,7 +10,9 @@ import {
   LogOut, 
   Menu, 
   X,
-  Wallet
+  Wallet,
+  Shield,
+  UserCheck
 } from 'lucide-react'
 
 interface SidebarProps {
@@ -22,42 +24,61 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const { user, logout } = useAuth()
 
-  const menuItems = [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: Home,
-      adminOnly: false
-    },
-    {
-      id: 'users',
-      label: 'User Management',
-      icon: Users,
-      adminOnly: true
-    },
-    {
-      id: 'analytics',
-      label: 'Analytics',
-      icon: BarChart3,
-      adminOnly: true
-    },
-    {
-      id: 'wallets',
-      label: 'Wallets',
-      icon: Wallet,
-      adminOnly: false
-    },
-    {
-      id: 'settings',
-      label: 'Settings',
-      icon: Settings,
-      adminOnly: false
-    }
-  ]
+  // Role-based menu items
+  const getMenuItems = () => {
+    const baseItems = [
+      {
+        id: 'dashboard',
+        label: 'Dashboard',
+        icon: Home,
+        roles: ['user', 'admin', 'manager']
+      },
+      {
+        id: 'wallets',
+        label: 'Wallets',
+        icon: Wallet,
+        roles: ['user', 'admin', 'manager']
+      },
+      {
+        id: 'settings',
+        label: 'Settings',
+        icon: Settings,
+        roles: ['user', 'admin', 'manager']
+      }
+    ]
 
-  const filteredMenuItems = menuItems.filter(item => 
-    !item.adminOnly || user?.role === 'admin' || user?.role === 'manager'
-  )
+    // Admin-specific items (can manage users)
+    if (user?.role === 'admin') {
+      baseItems.push({
+        id: 'users',
+        label: 'User Management',
+        icon: Users,
+        roles: ['admin']
+      })
+    }
+
+    // Manager-specific items (can manage both users and admins)
+    if (user?.role === 'manager') {
+      baseItems.push(
+        {
+          id: 'users',
+          label: 'User Management',
+          icon: Users,
+          roles: ['manager']
+        },
+        {
+          id: 'admins',
+          label: 'Admin Management',
+          icon: Shield,
+          roles: ['manager']
+        }
+      )
+    }
+
+    return baseItems
+  }
+
+  const menuItems = getMenuItems()
 
   return (
     <>
@@ -117,7 +138,7 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
         {/* Navigation */}
         <nav className="flex-1 p-4">
           <ul className="space-y-2">
-            {filteredMenuItems.map((item) => {
+            {menuItems.map((item) => {
               const Icon = item.icon
               const isActive = currentPage === item.id
               

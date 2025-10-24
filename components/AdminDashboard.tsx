@@ -574,7 +574,9 @@ export default function AdminDashboard() {
             setShowUserModal(false)
             setEditingUser(null)
           }}
-          onSubmit={editingUser ? handleUpdateUser : handleCreateUser}
+          onSave={editingUser ? handleUpdateUser : handleCreateUser}
+          title={editingUser ? 'Edit User' : 'Create User'}
+          defaultRole="user"
         />
       )}
 

@@ -8,6 +8,8 @@ import LoginForm from '@/components/LoginForm'
 import AdminDashboard from '@/components/AdminDashboard'
 import UserDashboard from '@/components/UserDashboard'
 import HomeDashboard from '@/components/HomeDashboard'
+import UserManagement from '@/components/UserManagement'
+import AdminManagement from '@/components/AdminManagement'
 import Sidebar from '@/components/Sidebar'
 
 export default function Home() {
@@ -54,9 +56,9 @@ export default function Home() {
       case 'dashboard':
         return <HomeDashboard />
       case 'users':
-        return user.role === 'admin' ? <AdminDashboard /> : <UserDashboard />
-      case 'analytics':
-        return <HomeDashboard /> // For now, show dashboard for analytics
+        return <UserManagement />
+      case 'admins':
+        return <AdminManagement />
       case 'wallets':
         return <UserDashboard /> // For now, show user dashboard for wallets
       case 'settings':
