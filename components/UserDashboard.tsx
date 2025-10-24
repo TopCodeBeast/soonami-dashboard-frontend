@@ -155,7 +155,7 @@ export default function UserDashboard() {
         )}
       </div>
 
-      {showWalletModal && (
+      {showWalletModal && user && (
         <WalletModal
           user={user}
           wallet={editingWallet}

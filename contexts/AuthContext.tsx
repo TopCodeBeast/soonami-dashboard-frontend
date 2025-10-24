@@ -7,6 +7,7 @@ import api from '@/lib/api'
 interface User {
   id: string
   email: string
+  name?: string
   role: 'admin' | 'user'
   isActive: boolean
   lastLoginAt: string

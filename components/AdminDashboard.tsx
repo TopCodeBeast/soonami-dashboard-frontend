@@ -159,6 +159,10 @@ export default function AdminDashboard() {
         bValue = bValue.toLowerCase()
       }
       
+      // Ensure values are not undefined before comparison
+      if (aValue == null) aValue = ''
+      if (bValue == null) bValue = ''
+      
       if (aValue < bValue) return direction === 'asc' ? -1 : 1
       if (aValue > bValue) return direction === 'asc' ? 1 : -1
       return 0
