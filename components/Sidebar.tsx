@@ -56,7 +56,7 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
   ]
 
   const filteredMenuItems = menuItems.filter(item => 
-    !item.adminOnly || user?.role === 'admin'
+    !item.adminOnly || user?.role === 'admin' || user?.role === 'manager'
   )
 
   return (

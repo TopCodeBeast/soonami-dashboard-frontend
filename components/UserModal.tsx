@@ -9,7 +9,7 @@ interface User {
   email: string
   name?: string
   gem: number
-  role: 'admin' | 'user'
+  role: 'manager' | 'admin' | 'user'
   isActive: boolean
 }
 
@@ -18,7 +18,7 @@ interface UserFormData {
   name?: string
   gem: number
   password: string
-  role: 'admin' | 'user'
+  role: 'manager' | 'admin' | 'user'
   isActive: boolean
 }
 
@@ -161,6 +161,7 @@ export default function UserModal({ user, onClose, onSubmit }: UserModalProps) {
             >
               <option value="user">User</option>
               <option value="admin">Admin</option>
+              <option value="manager">Manager</option>
             </select>
           </div>
 
