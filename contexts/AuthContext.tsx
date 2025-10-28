@@ -45,11 +45,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (token) {
         try {
           const response = await api.get('/users/profile')
+          console.log('✅ Dashboard: User profile fetched:', response.data)
+          console.log('📍 Wallets in profile:', response.data.wallets)
           setUser(response.data)
-        } catch (error) {
+        } catch (error: any) {
           console.error('Auth initialization failed:', error)
-          Cookies.remove('accessToken')
-          Cookies.remove('refreshToken')
+          // Only clear tokens if it's an authentication error
+          if (error.response?.status === 401) {
+            Cookies.remove('accessToken')
+            Cookies.remove('refreshToken')
+          }
         }
       }
       setLoading(false)

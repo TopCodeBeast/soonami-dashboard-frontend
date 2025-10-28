@@ -24,17 +24,54 @@ export default function UserDashboard() {
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null)
 
   useEffect(() => {
-    fetchWallets()
+    console.log('🔄 UserDashboard mounted, fetching wallets...')
+    fetchWallets(true)
   }, [])
 
-  const fetchWallets = async () => {
+  // Re-fetch wallets when user changes
+  useEffect(() => {
+    if (user) {
+      console.log('👤 User changed, re-fetching wallets for user:', user.id)
+      fetchWallets(true)
+    }
+  }, [user?.id])
+
+  const fetchWallets = async (isInitialLoad = false) => {
     try {
+      console.log('📡 Fetching wallets from /wallets endpoint...')
       const response = await api.get('/wallets')
+      console.log('✅ Wallets fetched from API:', response.data)
+      
+      // Also check if user has wallets in their profile
+      if (user?.wallets) {
+        console.log('📍 User also has wallets in profile:', user.wallets)
+      }
+      
       setWallets(response.data)
-    } catch (error) {
-      toast.error('Failed to fetch wallets')
+      
+      // If no wallets from API but user has wallets in profile, use those
+      if ((!response.data || response.data.length === 0) && user?.wallets && user.wallets.length > 0) {
+        console.log('⚠️ No wallets from /wallets endpoint, using wallets from user profile')
+        setWallets(user.wallets)
+      }
+    } catch (error: any) {
+      console.error('Failed to fetch wallets:', error)
+      if (error.response?.status === 401) {
+        // Token expired or invalid - don't show error toast, let auth context handle it
+        console.error('Authentication error while fetching wallets')
+      } else {
+        toast.error('Failed to fetch wallets')
+      }
+      
+      // Fallback to wallets from user profile
+      if (user?.wallets && user.wallets.length > 0) {
+        console.log('🔄 Using wallets from user profile as fallback')
+        setWallets(user.wallets)
+      }
     } finally {
-      setLoading(false)
+      if (isInitialLoad) {
+        setLoading(false)
+      }
     }
   }
 
@@ -42,9 +79,12 @@ export default function UserDashboard() {
     try {
       await api.post('/wallets', walletData)
       toast.success('Wallet added successfully')
-      fetchWallets()
       setShowWalletModal(false)
+      // Refresh wallets list - don't wait for it to complete
+      // If it fails, we'll handle it gracefully in fetchWallets
+      fetchWallets()
     } catch (error: any) {
+      console.error('Failed to add wallet:', error)
       toast.error(error.response?.data?.message || 'Failed to add wallet')
     }
   }

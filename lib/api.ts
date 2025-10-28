@@ -47,10 +47,12 @@ api.interceptors.response.use(
           return api(originalRequest)
         }
       } catch (refreshError) {
-        // Refresh failed, redirect to login
-        Cookies.remove('accessToken')
-        Cookies.remove('refreshToken')
-        window.location.href = '/login'
+        // Refresh failed - only clear tokens if we're not already at the login page
+        // and if this is not already a retry
+        if (originalRequest.url !== '/auth/login') {
+          Cookies.remove('accessToken')
+          Cookies.remove('refreshToken')
+        }
       }
     }
 
