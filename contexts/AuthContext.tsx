@@ -8,6 +8,7 @@ interface User {
   id: string
   email: string
   name?: string
+  gem: number
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
   lastLoginAt: string
@@ -47,7 +48,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const response = await api.get('/users/profile')
           console.log('✅ Dashboard: User profile fetched:', response.data)
           console.log('📍 Wallets in profile:', response.data.wallets)
-          setUser(response.data)
+          setUser({
+            ...response.data,
+            gem: Number(response.data?.gem ?? 0),
+            wallets: response.data?.wallets ?? [],
+          })
         } catch (error: any) {
           console.error('Auth initialization failed:', error)
           // Only clear tokens if it's an authentication error
@@ -70,7 +75,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       Cookies.set('accessToken', accessToken, { expires: 1 })
       Cookies.set('refreshToken', refreshToken, { expires: 7 })
-      setUser(userData)
+      setUser({
+        ...userData,
+        gem: Number(userData?.gem ?? 0),
+        wallets: userData?.wallets ?? [],
+      })
     } catch (error: any) {
       throw new Error(error.response?.data?.message || 'Login failed')
     }

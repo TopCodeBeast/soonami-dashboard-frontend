@@ -41,8 +41,12 @@ export default function AdminManagement() {
     try {
       setLoading(true)
       const response = await api.get('/users')
-      // Filter only admin users
-      const adminUsers = response.data.filter((user: any) => user.role === 'admin')
+      const adminUsers = (response.data || [])
+        .filter((record: any) => record.role === 'admin')
+        .map((record: any) => ({
+          ...record,
+          gem: Number(record?.gem ?? 0),
+        }))
       setAdmins(adminUsers)
     } catch (error) {
       console.error('Error fetching admins:', error)

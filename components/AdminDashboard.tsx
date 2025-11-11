@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
-import { Plus, Edit, Trash2, Wallet, Users, ChevronLeft, ChevronRight, Search, Filter, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus, Edit, Trash2, Wallet, ChevronLeft, ChevronRight, Search, ChevronUp, ChevronDown } from 'lucide-react'
 import UserModal from './UserModal'
 import WalletModal from './WalletModal'
 
@@ -16,16 +16,6 @@ interface User {
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
   lastLoginAt: string
-  createdAt: string
-  updatedAt: string
-  wallets: Wallet[]
-}
-
-interface Wallet {
-  id: string
-  address: string
-  label: string
-  isActive: boolean
   createdAt: string
   updatedAt: string
 }
@@ -57,7 +47,11 @@ export default function AdminDashboard() {
   const fetchUsers = async () => {
     try {
       const response = await api.get('/users')
-      setUsers(response.data)
+      const normalizedUsers = (response.data || []).map((userRecord: any) => ({
+        ...userRecord,
+        gem: Number(userRecord?.gem ?? 0),
+      }))
+      setUsers(normalizedUsers)
     } catch (error) {
       toast.error('Failed to fetch users')
     } finally {
@@ -147,11 +141,6 @@ export default function AdminDashboard() {
       if (field === 'gem') {
         aValue = Number(aValue) || 0
         bValue = Number(bValue) || 0
-      }
-      
-      if (field === 'wallets') {
-        aValue = (aValue as Wallet[])?.length || 0
-        bValue = (bValue as Wallet[])?.length || 0
       }
       
       if (typeof aValue === 'string' && typeof bValue === 'string') {
@@ -371,18 +360,6 @@ export default function AdminDashboard() {
                 </th>
                 <th 
                   className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
-                  onClick={() => handleSort('wallets')}
-                >
-                  <div className="flex items-center space-x-1">
-                    <span>Wallets</span>
-                    <div className="flex flex-col">
-                      <ChevronUp className={`h-3 w-3 ${sortField === 'wallets' && sortDirection === 'asc' ? 'text-primary-600' : 'text-gray-400'}`} />
-                      <ChevronDown className={`h-3 w-3 ${sortField === 'wallets' && sortDirection === 'desc' ? 'text-primary-600' : 'text-gray-400'}`} />
-                    </div>
-                  </div>
-                </th>
-                <th 
-                  className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100 transition-colors"
                   onClick={() => handleSort('lastLoginAt')}
                 >
                   <div className="flex items-center space-x-1">
@@ -445,11 +422,6 @@ export default function AdminDashboard() {
                     <div className="text-sm text-gray-900 flex items-center">
                       💎 {user.gem || 0}
                 </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">
-                      {user.wallets ? user.wallets.length : 0}
-              </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString() : 'Never'}
