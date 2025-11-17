@@ -14,7 +14,8 @@ import {
   X,
   Wallet,
   Shield,
-  UserCheck
+  UserCheck,
+  History
 } from 'lucide-react'
 
 export default function Sidebar() {
@@ -36,6 +37,12 @@ export default function Sidebar() {
         id: 'wallets',
         label: 'Wallets',
         icon: Wallet,
+        roles: ['user', 'admin', 'manager']
+      },
+      {
+        id: 'transactions',
+        label: 'Gem Transactions',
+        icon: History,
         roles: ['user', 'admin', 'manager']
       },
       {
