@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
+import { useRouter, usePathname } from 'next/navigation'
+import Link from 'next/link'
 import { 
   Home, 
   Users, 
@@ -15,14 +17,11 @@ import {
   UserCheck
 } from 'lucide-react'
 
-interface SidebarProps {
-  currentPage: string
-  onPageChange: (page: string) => void
-}
-
-export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
+export default function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const { user, logout } = useAuth()
+  const router = useRouter()
+  const pathname = usePathname()
 
   // Role-based menu items
   const getMenuItems = () => {
@@ -47,17 +46,25 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
       }
     ]
 
-    // Admin-specific items (can manage users)
+    // Admin-specific items (can manage users only)
     if (user?.role === 'admin') {
-      baseItems.push({
-        id: 'users',
-        label: 'User Management',
-        icon: Users,
-        roles: ['admin']
-      })
+      baseItems.push(
+        {
+          id: 'users',
+          label: 'User Management',
+          icon: Users,
+          roles: ['admin']
+        },
+        {
+          id: 'admins',
+          label: 'Admin Management',
+          icon: Shield,
+          roles: ['admin']
+        }
+      )
     }
 
-    // Manager-specific items (can manage both users and admins)
+    // Manager-specific items (can manage users, admins, and managers)
     if (user?.role === 'manager') {
       baseItems.push(
         {
@@ -70,6 +77,12 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
           id: 'admins',
           label: 'Admin Management',
           icon: Shield,
+          roles: ['manager']
+        },
+        {
+          id: 'managers',
+          label: 'Manager Management',
+          icon: UserCheck,
           roles: ['manager']
         }
       )
@@ -140,12 +153,13 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
           <ul className="space-y-2">
             {menuItems.map((item) => {
               const Icon = item.icon
-              const isActive = currentPage === item.id
+              const href = `/${item.id}`
+              const isActive = pathname === href || (item.id === 'dashboard' && pathname === '/dashboard')
               
               return (
                 <li key={item.id}>
-                  <button
-                    onClick={() => onPageChange(item.id)}
+                  <Link
+                    href={href}
                     className={`
                       w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors
                       ${isActive 
@@ -158,7 +172,7 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
                   >
                     <Icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
                     {!isCollapsed && item.label}
-                  </button>
+                  </Link>
                 </li>
               )
             })}
@@ -168,7 +182,10 @@ export default function Sidebar({ currentPage, onPageChange }: SidebarProps) {
         {/* Logout */}
         <div className="p-4 border-t border-gray-200">
           <button
-            onClick={logout}
+            onClick={() => {
+              logout()
+              router.push('/')
+            }}
             className={`
               w-full flex items-center px-3 py-2 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-100 hover:text-gray-900 transition-colors
               ${isCollapsed ? 'justify-center' : 'justify-start'}

@@ -28,7 +28,7 @@ export default function UserManagement() {
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(10)
   const [searchTerm, setSearchTerm] = useState('')
-  const [filterRole, setFilterRole] = useState<'all' | 'admin' | 'user'>('all')
+  const [filterRole, setFilterRole] = useState<'all' | 'user'>('all')
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all')
   const [sortField, setSortField] = useState<keyof User | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
@@ -43,22 +43,15 @@ export default function UserManagement() {
       setLoading(true)
       const response = await api.get('/users')
       
-      // Filter users based on current user's role
-      let filteredUsers = response.data
-      if (user?.role === 'admin') {
-        // Admins can only see users (not other admins or managers)
-        filteredUsers = response.data.filter((u: any) => u.role === 'user')
-      } else if (user?.role === 'manager') {
-        // Managers can see users and admins (but not other managers)
-        filteredUsers = response.data.filter((u: any) => u.role === 'user' || u.role === 'admin')
-      }
-      
-      const normalizedUsers = filteredUsers.map((userRecord: any) => ({
-        ...userRecord,
-        gem: Number(userRecord?.gem ?? 0),
-      }))
+      // Filter to show ONLY users (role='user') - regardless of current user's role
+      const filteredUsers = (response.data || [])
+        .filter((u: any) => u.role === 'user')
+        .map((userRecord: any) => ({
+          ...userRecord,
+          gem: Number(userRecord?.gem ?? 0),
+        }))
 
-      setUsers(normalizedUsers)
+      setUsers(filteredUsers)
     } catch (error) {
       console.error('Error fetching users:', error)
       toast.error('Failed to fetch users')
@@ -110,6 +103,8 @@ export default function UserManagement() {
   }
 
   // Filter and sort users
+  // Note: All users shown here already have role='user', so role filter is not needed
+  // But we keep it for consistency in case the filter dropdown is still visible
   const filteredUsers = users.filter(user => {
     const matchesSearch = user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          user.name?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -162,17 +157,10 @@ export default function UserManagement() {
   }
 
   const getRoleOptions = () => {
-    if (user?.role === 'manager') {
-      return [
-        { value: 'user', label: 'User' },
-        { value: 'admin', label: 'Admin' }
-      ]
-    } else if (user?.role === 'admin') {
-      return [
-        { value: 'user', label: 'User' }
-      ]
-    }
-    return []
+    // User Management page can only create users with role 'user'
+    return [
+      { value: 'user', label: 'User' }
+    ]
   }
 
   if (loading) {
@@ -188,15 +176,8 @@ export default function UserManagement() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            {user?.role === 'manager' ? 'User & Admin Management' : 'User Management'}
-          </h1>
-          <p className="text-gray-600">
-            {user?.role === 'manager' 
-              ? 'Manage users and admins in your system' 
-              : 'Manage users in your system'
-            }
-          </p>
+          <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
+          <p className="text-gray-600">Manage users in your system</p>
         </div>
         <button
           onClick={handleCreateUser}
@@ -230,7 +211,6 @@ export default function UserManagement() {
             >
               <option value="all">All Roles</option>
               <option value="user">Users</option>
-              {user?.role === 'manager' && <option value="admin">Admins</option>}
             </select>
             <select
               value={filterStatus}

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useAuth } from '@/contexts/AuthContext'
+import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
 interface LoginFormData {
@@ -13,6 +14,7 @@ interface LoginFormData {
 export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
   const { login } = useAuth()
+  const router = useRouter()
   const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>()
 
   const onSubmit = async (data: LoginFormData) => {
@@ -20,6 +22,7 @@ export default function LoginForm() {
     try {
       await login(data.email, data.password)
       toast.success('Login successful!')
+      router.push('/dashboard')
     } catch (error: any) {
       toast.error(error.message || 'Login failed')
     } finally {
