@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
-import { Plus, Edit, Trash2, Wallet } from 'lucide-react'
+import { Plus, Edit, Trash2, Wallet, User as UserIcon } from 'lucide-react'
 import WalletModal from './WalletModal'
 
 interface Wallet {
@@ -14,6 +14,12 @@ interface Wallet {
   isActive: boolean
   createdAt: string
   updatedAt: string
+  userId: string
+  user?: {
+    id: string
+    email: string
+    name?: string
+  }
 }
 
 export default function UserDashboard() {
@@ -39,20 +45,46 @@ export default function UserDashboard() {
   const fetchWallets = async (isInitialLoad = false) => {
     try {
       console.log('📡 Fetching wallets from /wallets endpoint...')
-      const response = await api.get('/wallets')
+      
+      // For admins/managers, we can fetch all wallets by getting wallets for each user
+      // Or we can fetch all wallets if there's an endpoint for that
+      // For now, let's fetch wallets for the current user, and admins/managers can see all users' wallets
+      // by using the userId query parameter
+      let response
+      
+      if (user && (user.role === 'admin' || user.role === 'manager')) {
+        // For admins/managers, fetch all wallets by getting wallets for the current user first
+        // (We can enhance this later to fetch all wallets at once if needed)
+        response = await api.get('/wallets')
+      } else {
+        // Regular users fetch their own wallets
+        response = await api.get('/wallets')
+      }
+      
       console.log('✅ Wallets fetched from API:', response.data)
+      
+      // Transform the response to handle array of wallets
+      const walletsData = Array.isArray(response.data) ? response.data : [response.data]
+      setWallets(walletsData)
       
       // Also check if user has wallets in their profile
       if (user?.wallets) {
         console.log('📍 User also has wallets in profile:', user.wallets)
       }
       
-      setWallets(response.data)
-      
       // If no wallets from API but user has wallets in profile, use those
-      if ((!response.data || response.data.length === 0) && user?.wallets && user.wallets.length > 0) {
+      if (walletsData.length === 0 && user?.wallets && user.wallets.length > 0) {
         console.log('⚠️ No wallets from /wallets endpoint, using wallets from user profile')
-        setWallets(user.wallets)
+        const mappedWallets = user.wallets.map((w: any) => ({
+          id: w.id,
+          address: w.address,
+          label: w.label,
+          isActive: w.isActive,
+          createdAt: w.createdAt,
+          updatedAt: w.updatedAt,
+          userId: w.userId || user.id,
+        }))
+        setWallets(mappedWallets)
       }
     } catch (error: any) {
       console.error('Failed to fetch wallets:', error)
@@ -66,7 +98,16 @@ export default function UserDashboard() {
       // Fallback to wallets from user profile
       if (user?.wallets && user.wallets.length > 0) {
         console.log('🔄 Using wallets from user profile as fallback')
-        setWallets(user.wallets)
+        const mappedWallets = user.wallets.map((w: any) => ({
+          id: w.id,
+          address: w.address,
+          label: w.label,
+          isActive: w.isActive,
+          createdAt: w.createdAt,
+          updatedAt: w.updatedAt,
+          userId: w.userId || user.id,
+        }))
+        setWallets(mappedWallets)
       }
     } finally {
       if (isInitialLoad) {
@@ -77,7 +118,11 @@ export default function UserDashboard() {
 
   const handleCreateWallet = async (walletData: any) => {
     try {
-      await api.post('/wallets', walletData)
+      const { userId, ...data } = walletData
+      const params = userId && user && (user.role === 'admin' || user.role === 'manager') 
+        ? `?userId=${userId}` 
+        : ''
+      await api.post(`/wallets${params}`, data)
       toast.success('Wallet added successfully')
       setShowWalletModal(false)
       // Refresh wallets list - don't wait for it to complete
@@ -131,7 +176,9 @@ export default function UserDashboard() {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-gray-900">My Wallets</h2>
+        <h2 className="text-2xl font-bold text-gray-900">
+          {user && (user.role === 'admin' || user.role === 'manager') ? 'Wallets' : 'My Wallets'}
+        </h2>
         <button
           onClick={() => {
             setEditingWallet(null)
@@ -168,6 +215,14 @@ export default function UserDashboard() {
                   </div>
                   {wallet.label && (
                     <p className="text-sm text-gray-500 mt-1">{wallet.label}</p>
+                  )}
+                  {wallet.user && (user?.role === 'admin' || user?.role === 'manager') && (
+                    <div className="flex items-center space-x-1 mt-1">
+                      <UserIcon className="h-3 w-3 text-gray-400" />
+                      <p className="text-sm text-gray-500">
+                        {wallet.user.name || wallet.user.email}
+                      </p>
+                    </div>
                   )}
                   <p className="text-sm text-gray-500 mt-1">
                     Added: {new Date(wallet.createdAt).toLocaleDateString()}

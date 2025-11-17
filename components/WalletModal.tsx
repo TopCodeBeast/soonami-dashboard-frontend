@@ -2,11 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { useForm } from 'react-hook-form'
-import { X } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
+import api from '@/lib/api'
+import { X, User as UserIcon } from 'lucide-react'
 
 interface User {
   id: string
   email: string
+  role?: string
 }
 
 interface Wallet {
@@ -20,6 +23,7 @@ interface WalletFormData {
   address: string
   label: string
   isActive: boolean
+  userId?: string
 }
 
 interface WalletModalProps {
@@ -30,8 +34,20 @@ interface WalletModalProps {
 }
 
 export default function WalletModal({ user, wallet, onClose, onSubmit }: WalletModalProps) {
+  const { user: currentUser } = useAuth()
   const [isLoading, setIsLoading] = useState(false)
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<WalletFormData>()
+  const [users, setUsers] = useState<Array<{ id: string; email: string; name?: string }>>([])
+  const [loadingUsers, setLoadingUsers] = useState(false)
+  const { register, handleSubmit, formState: { errors }, reset, watch } = useForm<WalletFormData>()
+  const selectedUserId = watch('userId')
+
+  const isAdminOrManager = currentUser && (currentUser.role === 'admin' || currentUser.role === 'manager')
+
+  useEffect(() => {
+    if (isAdminOrManager && !wallet) {
+      fetchUsers()
+    }
+  }, [isAdminOrManager, wallet])
 
   useEffect(() => {
     if (wallet) {
@@ -45,9 +61,22 @@ export default function WalletModal({ user, wallet, onClose, onSubmit }: WalletM
         address: '',
         label: '',
         isActive: true,
+        userId: isAdminOrManager ? '' : user.id,
       })
     }
-  }, [wallet, reset])
+  }, [wallet, reset, isAdminOrManager, user.id])
+
+  const fetchUsers = async () => {
+    try {
+      setLoadingUsers(true)
+      const response = await api.get('/users')
+      setUsers(response.data || [])
+    } catch (error: any) {
+      console.error('Failed to fetch users:', error)
+    } finally {
+      setLoadingUsers(false)
+    }
+  }
 
   const handleFormSubmit = async (data: WalletFormData) => {
     setIsLoading(true)
@@ -74,9 +103,40 @@ export default function WalletModal({ user, wallet, onClose, onSubmit }: WalletM
         </div>
 
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
+          {isAdminOrManager && !wallet && (
+            <div>
+              <label htmlFor="userId" className="block text-sm font-medium text-gray-700">
+                User <span className="text-red-500">*</span>
+              </label>
+              {loadingUsers ? (
+                <div className="input text-gray-500">Loading users...</div>
+              ) : (
+                <>
+                  <select
+                    {...register('userId', {
+                      required: isAdminOrManager ? 'User selection is required' : false,
+                    })}
+                    className="input"
+                    disabled={!!wallet}
+                  >
+                    <option value="">Select a user...</option>
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name || u.email} ({u.email})
+                      </option>
+                    ))}
+                  </select>
+                  {errors.userId && (
+                    <p className="mt-1 text-sm text-red-600">{errors.userId.message}</p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           <div>
             <label htmlFor="address" className="block text-sm font-medium text-gray-700">
-              Wallet Address
+              Wallet Address <span className="text-red-500">*</span>
             </label>
             <input
               {...register('address', {

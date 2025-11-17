@@ -44,12 +44,6 @@ export default function Sidebar() {
         label: 'Gem Transactions',
         icon: History,
         roles: ['user', 'admin', 'manager']
-      },
-      {
-        id: 'settings',
-        label: 'Settings',
-        icon: Settings,
-        roles: ['user', 'admin', 'manager']
       }
     ]
 
@@ -94,6 +88,14 @@ export default function Sidebar() {
         }
       )
     }
+
+    // Settings always at the end
+    baseItems.push({
+      id: 'settings',
+      label: 'Settings',
+      icon: Settings,
+      roles: ['user', 'admin', 'manager']
+    })
 
     return baseItems
   }
