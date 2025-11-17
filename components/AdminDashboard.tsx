@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
 import { Plus, Edit, Trash2, Wallet, ChevronLeft, ChevronRight, Search, ChevronUp, ChevronDown } from 'lucide-react'
@@ -20,6 +19,41 @@ interface User {
   updatedAt: string
 }
 
+interface GemHolder {
+  rank: number
+  id: string
+  email: string
+  name?: string
+  gem: number
+  role: 'manager' | 'admin' | 'user'
+}
+
+interface GemSpender {
+  rank: number
+  userId: string
+  totalSpent: number
+  user: {
+    id: string
+    email: string
+    name?: string
+    gem: number
+  }
+}
+
+interface GemTransaction {
+  id: string
+  change: number
+  type: 'earn' | 'spend'
+  reason?: string
+  metadata?: string
+  createdAt: string
+  user: {
+    id: string
+    email: string
+    name?: string
+  }
+}
+
 export default function AdminDashboard() {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
@@ -34,9 +68,15 @@ export default function AdminDashboard() {
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all')
   const [sortField, setSortField] = useState<keyof User | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
+  const [topHolders, setTopHolders] = useState<GemHolder[]>([])
+  const [topSpenders, setTopSpenders] = useState<GemSpender[]>([])
+  const [recentEarnTransactions, setRecentEarnTransactions] = useState<GemTransaction[]>([])
+  const [recentSpendTransactions, setRecentSpendTransactions] = useState<GemTransaction[]>([])
+  const [insightsLoading, setInsightsLoading] = useState(true)
 
   useEffect(() => {
     fetchUsers()
+    fetchGemInsights()
   }, [])
 
   // Reset pagination when filters change
@@ -59,11 +99,60 @@ export default function AdminDashboard() {
     }
   }
 
+  const fetchGemInsights = async () => {
+    try {
+      setInsightsLoading(true)
+      const [holdersRes, spendersRes, recentEarnRes, recentSpendRes] = await Promise.all([
+        api.get('/users/leaderboard/gems/holders', { params: { limit: 10 } }),
+        api.get('/users/leaderboard/gems/spenders', { params: { limit: 10 } }),
+        api.get('/users/gems/history', { params: { type: 'earn', limit: 10 } }),
+        api.get('/users/gems/history', { params: { type: 'spend', limit: 10 } }),
+      ])
+
+      const holders = (holdersRes.data || []).map((entry: any) => ({
+        ...entry,
+        gem: Number(entry?.gem ?? 0),
+      }))
+      setTopHolders(holders)
+
+      const spenders = (spendersRes.data || []).map((entry: any) => ({
+        ...entry,
+        totalSpent: Number(entry?.totalSpent ?? 0),
+        user: entry?.user
+          ? {
+              ...entry.user,
+              gem: Number(entry.user?.gem ?? 0),
+            }
+          : undefined,
+      }))
+      setTopSpenders(spenders)
+
+      const normalizeTransactions = (transactions: any[]) =>
+        (transactions || []).map((tx) => ({
+          ...tx,
+          change: Number(tx?.change ?? 0),
+          user: tx?.user
+            ? {
+                ...tx.user,
+              }
+            : undefined,
+        }))
+
+      setRecentEarnTransactions(normalizeTransactions(recentEarnRes.data))
+      setRecentSpendTransactions(normalizeTransactions(recentSpendRes.data))
+    } catch (error) {
+      toast.error('Failed to fetch gem insights')
+    } finally {
+      setInsightsLoading(false)
+    }
+  }
+
   const handleCreateUser = async (userData: any) => {
     try {
       await api.post('/users', userData)
       toast.success('User created successfully')
       fetchUsers()
+      fetchGemInsights()
       setShowUserModal(false)
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to create user')
@@ -74,9 +163,23 @@ export default function AdminDashboard() {
     if (!editingUser) return
     
     try {
-      await api.patch(`/users/${editingUser.id}`, userData)
+      const payload: any = { ...userData }
+      const gemChanged = typeof userData.gem === 'number' && userData.gem !== editingUser.gem
+
+      if (!userData.password) {
+        delete payload.password
+      }
+
+      if (!gemChanged) {
+        delete payload.gemTransactionReason
+      } else if (!payload.gemTransactionReason) {
+        payload.gemTransactionReason = `Adjusted via admin dashboard (${editingUser.email})`
+      }
+
+      await api.patch(`/users/${editingUser.id}`, payload)
       toast.success('User updated successfully')
       fetchUsers()
+      fetchGemInsights()
       setShowUserModal(false)
       setEditingUser(null)
     } catch (error: any) {
@@ -91,6 +194,7 @@ export default function AdminDashboard() {
       await api.delete(`/users/${userId}`)
       toast.success('User deleted successfully')
       fetchUsers()
+      fetchGemInsights()
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to delete user')
     }
@@ -220,6 +324,161 @@ export default function AdminDashboard() {
           <Plus className="h-4 w-4" />
           <span>Add User</span>
         </button>
+      </div>
+
+      {/* Gem Insights */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">Top Gem Holders</h3>
+            {!insightsLoading && (
+              <span className="text-sm text-gray-500">Top {Math.min(10, topHolders.length)} users</span>
+            )}
+          </div>
+          {insightsLoading ? (
+            <div className="flex items-center justify-center h-32">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+            </div>
+          ) : topHolders.length === 0 ? (
+            <p className="text-sm text-gray-500">No gem data available yet.</p>
+          ) : (
+            <ol className="space-y-3">
+              {topHolders.map((holder) => (
+                <li
+                  key={holder.id}
+                  className="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-lg px-4 py-2"
+                >
+                  <div className="flex items-center space-x-3">
+                    <span className="text-sm font-semibold text-gray-600 w-6 text-center">{holder.rank}</span>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{holder.name || holder.email}</p>
+                      <p className="text-xs text-gray-500">{holder.email}</p>
+                    </div>
+                  </div>
+                  <div className="text-sm font-semibold text-primary-600">💎 {holder.gem}</div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">Top Gem Spenders</h3>
+            {!insightsLoading && (
+              <span className="text-sm text-gray-500">Top {Math.min(10, topSpenders.length)} users</span>
+            )}
+          </div>
+          {insightsLoading ? (
+            <div className="flex items-center justify-center h-32">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+            </div>
+          ) : topSpenders.length === 0 ? (
+            <p className="text-sm text-gray-500">No spending activity recorded yet.</p>
+          ) : (
+            <ol className="space-y-3">
+              {topSpenders.map((spender) => (
+                <li
+                  key={spender.userId}
+                  className="flex items-center justify-between bg-gray-50 border border-gray-100 rounded-lg px-4 py-2"
+                >
+                  <div className="flex items-center space-x-3">
+                    <span className="text-sm font-semibold text-gray-600 w-6 text-center">{spender.rank}</span>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {spender.user?.name || spender.user?.email || 'Unknown user'}
+                      </p>
+                      <p className="text-xs text-gray-500">{spender.user?.email}</p>
+                    </div>
+                  </div>
+                  <div className="text-sm font-semibold text-rose-600">
+                    –💎 {spender.totalSpent.toLocaleString()}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">Recent Gem Purchases</h3>
+            {!insightsLoading && (
+              <span className="text-sm text-gray-500">
+                Last {Math.min(10, recentEarnTransactions.length)} transactions
+              </span>
+            )}
+          </div>
+          {insightsLoading ? (
+            <div className="flex items-center justify-center h-28">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-500"></div>
+            </div>
+          ) : recentEarnTransactions.length === 0 ? (
+            <p className="text-sm text-gray-500">No gem purchases recorded yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {recentEarnTransactions.map((tx) => (
+                <li key={tx.id} className="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {tx.user?.name || tx.user?.email || 'Unknown user'}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {new Date(tx.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold text-primary-600">
+                      +💎 {tx.change.toLocaleString()}
+                    </span>
+                  </div>
+                  {tx.reason && <p className="text-xs text-gray-600 mt-1">{tx.reason}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold text-gray-900">Recent Gem Spending</h3>
+            {!insightsLoading && (
+              <span className="text-sm text-gray-500">
+                Last {Math.min(10, recentSpendTransactions.length)} transactions
+              </span>
+            )}
+          </div>
+          {insightsLoading ? (
+            <div className="flex items-center justify-center h-28">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary-500"></div>
+            </div>
+          ) : recentSpendTransactions.length === 0 ? (
+            <p className="text-sm text-gray-500">No gem spending recorded yet.</p>
+          ) : (
+            <ul className="space-y-3">
+              {recentSpendTransactions.map((tx) => (
+                <li key={tx.id} className="border border-gray-100 rounded-lg p-3 bg-gray-50">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">
+                        {tx.user?.name || tx.user?.email || 'Unknown user'}
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        {new Date(tx.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <span className="text-sm font-semibold text-rose-600">
+                      –💎 {Math.abs(tx.change).toLocaleString()}
+                    </span>
+                  </div>
+                  {tx.reason && <p className="text-xs text-gray-600 mt-1">{tx.reason}</p>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
 
       {/* Search and Filters */}

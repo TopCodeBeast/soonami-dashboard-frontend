@@ -20,6 +20,7 @@ interface UserFormData {
   password: string
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
+  gemTransactionReason?: string
 }
 
 interface UserModalProps {
@@ -44,6 +45,7 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
         password: '',
         role: user.role,
         isActive: user.isActive,
+        gemTransactionReason: '',
       })
     } else {
       reset({
@@ -53,6 +55,7 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
         password: '',
         role: defaultRole,
         isActive: true,
+        gemTransactionReason: '',
       })
     }
   }, [user, reset])
@@ -102,6 +105,23 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
               <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
             )}
           </div>
+
+          {user && (
+            <div>
+              <label htmlFor="gemTransactionReason" className="block text-sm font-medium text-gray-700">
+                Gem Transaction Note
+              </label>
+              <input
+                {...register('gemTransactionReason')}
+                type="text"
+                className="input"
+                placeholder="Describe why the gem balance is changing"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                This message is stored with the gem history for auditing.
+              </p>
+            </div>
+          )}
 
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-gray-700">
