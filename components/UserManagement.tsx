@@ -89,9 +89,8 @@ export default function UserManagement() {
         await api.patch(`/users/${editingUser.id}`, userData)
         toast.success('User updated successfully')
       } else {
-        // Determine default role based on current user
-        const defaultRole = user?.role === 'manager' ? 'user' : 'user'
-        await api.post('/users', { ...userData, role: userData.role || defaultRole })
+        // User Management page can only create users with role 'user'
+        await api.post('/users', { ...userData, role: 'user' })
         toast.success('User created successfully')
       }
       setShowUserModal(false)

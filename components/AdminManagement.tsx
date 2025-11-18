@@ -147,6 +147,13 @@ export default function AdminManagement() {
     return sortDirection === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
   }
 
+  const getRoleOptions = () => {
+    // Admin Management page can only create admins with role 'admin'
+    return [
+      { value: 'admin', label: 'Admin' }
+    ]
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -405,6 +412,7 @@ export default function AdminManagement() {
           onSave={handleSaveAdmin}
           title={editingAdmin ? 'Edit Admin' : 'Create Admin'}
           defaultRole="admin"
+          roleOptions={getRoleOptions()}
         />
       )}
     </div>

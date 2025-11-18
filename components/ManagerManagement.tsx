@@ -147,6 +147,13 @@ export default function ManagerManagement() {
     return sortDirection === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
   }
 
+  const getRoleOptions = () => {
+    // Manager Management page can only create managers with role 'manager'
+    return [
+      { value: 'manager', label: 'Manager' }
+    ]
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -405,6 +412,7 @@ export default function ManagerManagement() {
           onSave={handleSaveManager}
           title={editingManager ? 'Edit Manager' : 'Create Manager'}
           defaultRole="manager"
+          roleOptions={getRoleOptions()}
         />
       )}
     </div>
