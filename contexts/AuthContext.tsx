@@ -30,6 +30,7 @@ interface AuthContextType {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
+  loginWithCode: (data: any) => Promise<void>
   logout: () => void
   isAdmin: boolean
 }
@@ -85,6 +86,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  const loginWithCode = async (data: any) => {
+    try {
+      const { accessToken, refreshToken, user: userData } = data
+
+      Cookies.set('accessToken', accessToken, { expires: 1 })
+      Cookies.set('refreshToken', refreshToken, { expires: 7 })
+      setUser({
+        ...userData,
+        gem: Number(userData?.gem ?? 0),
+        wallets: userData?.wallets ?? [],
+      })
+      
+      // Verify user exists and is activated in database
+      if (userData?.email) {
+        try {
+          const checkResponse = await api.post('/auth/check-user', { email: userData.email })
+          if (checkResponse.data.exists) {
+            console.log('✅ User verified in database:', {
+              email: checkResponse.data.email,
+              role: checkResponse.data.role,
+              isActive: checkResponse.data.isActive
+            })
+            if (checkResponse.data.isActive) {
+              console.log(`✅ User is saved and activated in database`)
+            } else {
+              console.warn('⚠️ User account is deactivated')
+            }
+          } else {
+            console.error('❌ User NOT found in database after login!')
+            console.error('❌ User was NOT saved to database')
+          }
+        } catch (checkError: any) {
+          console.error('❌ Error checking database:', checkError)
+        }
+      }
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || 'Login failed')
+    }
+  }
+
   const logout = () => {
     Cookies.remove('accessToken')
     Cookies.remove('refreshToken')
@@ -94,7 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isAdmin = user?.role === 'admin'
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, isAdmin }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithCode, logout, isAdmin }}>
       {children}
     </AuthContext.Provider>
   )

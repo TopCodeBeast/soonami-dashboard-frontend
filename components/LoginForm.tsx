@@ -5,33 +5,64 @@ import { useForm } from 'react-hook-form'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
+import api from '@/lib/api'
 
-interface LoginFormData {
+interface CheckUserData {
   email: string
-  password: string
 }
 
 export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false)
-  const { login } = useAuth()
+  const { loginWithCode } = useAuth()
   const router = useRouter()
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginFormData>()
+  
+  const { register, handleSubmit, formState: { errors } } = useForm<CheckUserData>()
 
-  const onSubmit = async (data: LoginFormData) => {
+  const onCheckUser = async (data: CheckUserData) => {
     setIsLoading(true)
     try {
-      await login(data.email, data.password)
-      toast.success('Login successful!')
-      router.push('/dashboard')
+      // Check if user exists, is activated, and is admin/manager
+      const response = await api.post('/auth/check-user', { email: data.email })
+      
+      if (!response.data.exists) {
+        toast.error('User not found. Please contact administrator.')
+        return
+      }
+      
+      if (!response.data.isActive) {
+        toast.error('Account is deactivated. Please contact administrator.')
+        return
+      }
+      
+      const role = response.data.role
+      if (role !== 'admin' && role !== 'manager') {
+        toast.error('Access denied. Only administrators and managers can access this dashboard.')
+        return
+      }
+      
+      // User exists, is active, and is admin/manager - log them in directly (no email code needed)
+      try {
+        const loginResponse = await api.post('/auth/direct-login', { email: data.email })
+        
+        if (loginResponse.data.accessToken) {
+          await loginWithCode(loginResponse.data)
+          toast.success(`✅ Logged in as ${response.data.name || data.email}`)
+          router.push('/dashboard')
+        }
+      } catch (loginError: any) {
+        console.error('Direct login failed:', loginError)
+        toast.error(loginError.response?.data?.message || 'Failed to login. Please try again.')
+      }
     } catch (error: any) {
-      toast.error(error.message || 'Login failed')
+      toast.error(error.response?.data?.message || 'Failed to verify user')
     } finally {
       setIsLoading(false)
     }
   }
 
+
   return (
-    <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
+    <form className="space-y-6" onSubmit={handleSubmit(onCheckUser)}>
       <div>
         <label htmlFor="email" className="block text-sm font-medium text-gray-700">
           Email address
@@ -57,38 +88,18 @@ export default function LoginForm() {
       </div>
 
       <div>
-        <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-          Password
-        </label>
-        <div className="mt-1">
-          <input
-            {...register('password', {
-              required: 'Password is required',
-              minLength: {
-                value: 6,
-                message: 'Password must be at least 6 characters'
-              }
-            })}
-            type="password"
-            autoComplete="current-password"
-            className="input"
-            placeholder="Enter your password"
-          />
-          {errors.password && (
-            <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
-          )}
-        </div>
-      </div>
-
-      <div>
         <button
           type="submit"
           disabled={isLoading}
           className="w-full btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isLoading ? 'Signing in...' : 'Sign in'}
+          {isLoading ? 'Verifying...' : 'Login'}
         </button>
       </div>
+      
+      <p className="text-xs text-gray-500 text-center">
+        Only administrators and managers can access this dashboard
+      </p>
     </form>
   )
 }
