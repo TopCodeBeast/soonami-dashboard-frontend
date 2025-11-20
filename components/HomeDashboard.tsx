@@ -99,6 +99,11 @@ interface DashboardStats {
 }
 
 export default function HomeDashboard() {
+  const [topSpendersPage, setTopSpendersPage] = useState(1)
+  const [transactionsPage, setTransactionsPage] = useState(1)
+  const [activitiesPage, setActivitiesPage] = useState(1)
+  const itemsPerPage = 10
+  const activitiesPerPage = 5
   const { user } = useAuth()
   const [stats, setStats] = useState<DashboardStats>({
     totalUsers: 0,
@@ -117,6 +122,13 @@ export default function HomeDashboard() {
   useEffect(() => {
     fetchDashboardData()
   }, [selectedPeriod, user])
+
+  // Reset pagination when data changes
+  useEffect(() => {
+    setTopSpendersPage(1)
+    setTransactionsPage(1)
+    setActivitiesPage(1)
+  }, [stats.topGemSpenders.length, stats.gemTransactions.length, stats.recentActivities.length])
 
   const fetchDashboardData = async () => {
     try {
@@ -605,6 +617,11 @@ export default function HomeDashboard() {
                   <Trophy className="h-5 w-5 text-yellow-500" />
                   <h3 className="text-lg font-medium text-gray-900">Top Gem Spenders</h3>
                 </div>
+                {stats.topGemSpenders.length > itemsPerPage && (
+                  <span className="text-sm text-gray-500">
+                    Page {topSpendersPage} of {Math.ceil(stats.topGemSpenders.length / itemsPerPage)}
+                  </span>
+                )}
               </div>
             </div>
             <div className="p-6">
@@ -614,32 +631,60 @@ export default function HomeDashboard() {
                   <p>No gem spending data yet</p>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {stats.topGemSpenders.map((spender, index) => (
-                    <div key={spender.userId} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
-                      <div className="flex items-center space-x-3">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm ${
-                          index === 0 ? 'bg-yellow-100 text-yellow-700' :
-                          index === 1 ? 'bg-gray-100 text-gray-700' :
-                          index === 2 ? 'bg-orange-100 text-orange-700' :
-                          'bg-blue-100 text-blue-700'
-                        }`}>
-                          #{index + 1}
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">
-                            {spender.user.name || spender.user.email}
-                          </p>
-                          <p className="text-xs text-gray-500">{spender.user.email}</p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-semibold text-red-600">{spender.totalSpent.toLocaleString()} gems</p>
-                        <p className="text-xs text-gray-500">Balance: {spender.user.gem}</p>
-                      </div>
+                <>
+                  <div className="space-y-4">
+                    {stats.topGemSpenders
+                      .slice((topSpendersPage - 1) * itemsPerPage, topSpendersPage * itemsPerPage)
+                      .map((spender, index) => {
+                        const globalIndex = (topSpendersPage - 1) * itemsPerPage + index
+                        return (
+                          <div key={spender.userId} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg">
+                            <div className="flex items-center space-x-3">
+                              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-sm ${
+                                globalIndex === 0 ? 'bg-yellow-100 text-yellow-700' :
+                                globalIndex === 1 ? 'bg-gray-100 text-gray-700' :
+                                globalIndex === 2 ? 'bg-orange-100 text-orange-700' :
+                                'bg-blue-100 text-blue-700'
+                              }`}>
+                                #{globalIndex + 1}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">
+                                  {spender.user.name || spender.user.email}
+                                </p>
+                                <p className="text-xs text-gray-500">{spender.user.email}</p>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-semibold text-red-600">{spender.totalSpent.toLocaleString()} gems</p>
+                              <p className="text-xs text-gray-500">Balance: {spender.user.gem}</p>
+                            </div>
+                          </div>
+                        )
+                      })}
+                  </div>
+                  {stats.topGemSpenders.length > itemsPerPage && (
+                    <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-4">
+                      <button
+                        onClick={() => setTopSpendersPage(prev => Math.max(1, prev - 1))}
+                        disabled={topSpendersPage === 1}
+                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Previous
+                      </button>
+                      <span className="text-sm text-gray-700">
+                        Showing {(topSpendersPage - 1) * itemsPerPage + 1} to {Math.min(topSpendersPage * itemsPerPage, stats.topGemSpenders.length)} of {stats.topGemSpenders.length}
+                      </span>
+                      <button
+                        onClick={() => setTopSpendersPage(prev => Math.min(Math.ceil(stats.topGemSpenders.length / itemsPerPage), prev + 1))}
+                        disabled={topSpendersPage >= Math.ceil(stats.topGemSpenders.length / itemsPerPage)}
+                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Next
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -652,61 +697,91 @@ export default function HomeDashboard() {
                   <History className="h-5 w-5 text-blue-500" />
                   <h3 className="text-lg font-medium text-gray-900">Recent Gem Transactions</h3>
                 </div>
+                {stats.gemTransactions.length > itemsPerPage && (
+                  <span className="text-sm text-gray-500">
+                    Page {transactionsPage} of {Math.ceil(stats.gemTransactions.length / itemsPerPage)}
+                  </span>
+                )}
               </div>
             </div>
-            <div className="p-6 max-h-96 overflow-y-auto">
+            <div className="p-6">
               {stats.gemTransactions.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <Coins className="h-12 w-12 mx-auto mb-4 text-gray-300" />
                   <p>No gem transactions yet</p>
                 </div>
               ) : (
-                <div className="space-y-3">
-                  {stats.gemTransactions.map((transaction) => (
-                    <div key={transaction.id} className="flex items-start justify-between p-3 hover:bg-gray-50 rounded-lg border border-gray-100">
-                      <div className="flex items-start space-x-3 flex-1">
-                        <div className={`mt-1 w-8 h-8 rounded-full flex items-center justify-center ${
-                          transaction.type === 'earn' 
-                            ? 'bg-green-100 text-green-600' 
-                            : 'bg-red-100 text-red-600'
-                        }`}>
-                          {transaction.type === 'earn' ? (
-                            <ArrowUpRight className="h-4 w-4" />
-                          ) : (
-                            <ArrowDownRight className="h-4 w-4" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center space-x-2">
-                            <p className={`text-sm font-semibold ${
-                              transaction.type === 'earn' ? 'text-green-600' : 'text-red-600'
+                <>
+                  <div className="space-y-3 max-h-96 overflow-y-auto">
+                    {stats.gemTransactions
+                      .slice((transactionsPage - 1) * itemsPerPage, transactionsPage * itemsPerPage)
+                      .map((transaction) => (
+                        <div key={transaction.id} className="flex items-start justify-between p-3 hover:bg-gray-50 rounded-lg border border-gray-100">
+                          <div className="flex items-start space-x-3 flex-1">
+                            <div className={`mt-1 w-8 h-8 rounded-full flex items-center justify-center ${
+                              transaction.type === 'earn' 
+                                ? 'bg-green-100 text-green-600' 
+                                : 'bg-red-100 text-red-600'
                             }`}>
-                              {transaction.type === 'earn' ? '+' : '-'}{Math.abs(transaction.change)} gems
-                            </p>
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${
-                              transaction.type === 'earn'
-                                ? 'bg-green-100 text-green-700'
-                                : 'bg-red-100 text-red-700'
-                            }`}>
-                              {transaction.type === 'earn' ? 'Earned' : 'Spent'}
-                            </span>
+                              {transaction.type === 'earn' ? (
+                                <ArrowUpRight className="h-4 w-4" />
+                              ) : (
+                                <ArrowDownRight className="h-4 w-4" />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center space-x-2">
+                                <p className={`text-sm font-semibold ${
+                                  transaction.type === 'earn' ? 'text-green-600' : 'text-red-600'
+                                }`}>
+                                  {transaction.type === 'earn' ? '+' : '-'}{Math.abs(transaction.change)} gems
+                                </p>
+                                <span className={`text-xs px-2 py-0.5 rounded-full ${
+                                  transaction.type === 'earn'
+                                    ? 'bg-green-100 text-green-700'
+                                    : 'bg-red-100 text-red-700'
+                                }`}>
+                                  {transaction.type === 'earn' ? 'Earned' : 'Spent'}
+                                </span>
+                              </div>
+                              {transaction.reason && (
+                                <p className="text-xs text-gray-600 mt-1">{transaction.reason}</p>
+                              )}
+                              {transaction.user && (
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {transaction.user.name || transaction.user.email}
+                                </p>
+                              )}
+                              <p className="text-xs text-gray-400 mt-1">
+                                {new Date(transaction.createdAt).toLocaleString()}
+                              </p>
+                            </div>
                           </div>
-                          {transaction.reason && (
-                            <p className="text-xs text-gray-600 mt-1">{transaction.reason}</p>
-                          )}
-                          {transaction.user && (
-                            <p className="text-xs text-gray-500 mt-1">
-                              {transaction.user.name || transaction.user.email}
-                            </p>
-                          )}
-                          <p className="text-xs text-gray-400 mt-1">
-                            {new Date(transaction.createdAt).toLocaleString()}
-                          </p>
                         </div>
-                      </div>
+                      ))}
+                  </div>
+                  {stats.gemTransactions.length > itemsPerPage && (
+                    <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-4">
+                      <button
+                        onClick={() => setTransactionsPage(prev => Math.max(1, prev - 1))}
+                        disabled={transactionsPage === 1}
+                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Previous
+                      </button>
+                      <span className="text-sm text-gray-700">
+                        Showing {(transactionsPage - 1) * itemsPerPage + 1} to {Math.min(transactionsPage * itemsPerPage, stats.gemTransactions.length)} of {stats.gemTransactions.length}
+                      </span>
+                      <button
+                        onClick={() => setTransactionsPage(prev => Math.min(Math.ceil(stats.gemTransactions.length / itemsPerPage), prev + 1))}
+                        disabled={transactionsPage >= Math.ceil(stats.gemTransactions.length / itemsPerPage)}
+                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        Next
+                      </button>
                     </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -716,7 +791,14 @@ export default function HomeDashboard() {
       {/* Recent Activity */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="p-6 border-b border-gray-200">
-          <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="text-lg font-medium text-gray-900">Recent Activity</h3>
+            {stats.recentActivities.length > activitiesPerPage && (
+              <span className="text-sm text-gray-500">
+                Page {activitiesPage} of {Math.ceil(stats.recentActivities.length / activitiesPerPage)}
+              </span>
+            )}
+          </div>
         </div>
         <div className="p-6">
           {stats.recentActivities.length === 0 ? (
@@ -725,26 +807,51 @@ export default function HomeDashboard() {
               <p>No recent activity</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {stats.recentActivities.map((activity, index) => {
-                const timeAgo = getTimeAgo(new Date(activity.timestamp))
-                return (
-                  <div key={`${activity.type}-${activity.user.id}-${index}`} className="flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg">
-                    <div className={`w-2 h-2 rounded-full ${
-                      activity.type === 'user_registered' ? 'bg-green-500' :
-                      activity.type === 'user_login' ? 'bg-blue-500' :
-                      activity.type === 'wallet_added' ? 'bg-purple-500' :
-                      'bg-orange-500'
-                    }`}></div>
-                    <div className="flex-1">
-                      <p className="text-sm text-gray-900">{activity.action}</p>
-                      <p className="text-xs text-gray-500">{activity.user.name || activity.user.email}</p>
-                    </div>
-                    <span className="text-xs text-gray-400">{timeAgo}</span>
-                  </div>
-                )
-              })}
-            </div>
+            <>
+              <div className="space-y-4">
+                {stats.recentActivities
+                  .slice((activitiesPage - 1) * activitiesPerPage, activitiesPage * activitiesPerPage)
+                  .map((activity, index) => {
+                    const timeAgo = getTimeAgo(new Date(activity.timestamp))
+                    return (
+                      <div key={`${activity.type}-${activity.user.id}-${index}`} className="flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg">
+                        <div className={`w-2 h-2 rounded-full ${
+                          activity.type === 'user_registered' ? 'bg-green-500' :
+                          activity.type === 'user_login' ? 'bg-blue-500' :
+                          activity.type === 'wallet_added' ? 'bg-purple-500' :
+                          'bg-orange-500'
+                        }`}></div>
+                        <div className="flex-1">
+                          <p className="text-sm text-gray-900">{activity.action}</p>
+                          <p className="text-xs text-gray-500">{activity.user.name || activity.user.email}</p>
+                        </div>
+                        <span className="text-xs text-gray-400">{timeAgo}</span>
+                      </div>
+                    )
+                  })}
+              </div>
+              {stats.recentActivities.length > activitiesPerPage && (
+                <div className="mt-4 flex items-center justify-between border-t border-gray-200 pt-4">
+                  <button
+                    onClick={() => setActivitiesPage(prev => Math.max(1, prev - 1))}
+                    disabled={activitiesPage === 1}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Previous
+                  </button>
+                  <span className="text-sm text-gray-700">
+                    Showing {(activitiesPage - 1) * activitiesPerPage + 1} to {Math.min(activitiesPage * activitiesPerPage, stats.recentActivities.length)} of {stats.recentActivities.length}
+                  </span>
+                  <button
+                    onClick={() => setActivitiesPage(prev => Math.min(Math.ceil(stats.recentActivities.length / activitiesPerPage), prev + 1))}
+                    disabled={activitiesPage >= Math.ceil(stats.recentActivities.length / activitiesPerPage)}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Next
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
