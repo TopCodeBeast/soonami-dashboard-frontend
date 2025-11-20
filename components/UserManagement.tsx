@@ -28,7 +28,7 @@ export default function UserManagement() {
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(10)
   const [searchTerm, setSearchTerm] = useState('')
-  const [filterRole, setFilterRole] = useState<'all' | 'user'>('all')
+  const [filterRole, setFilterRole] = useState<'all' | 'admin' | 'user'>('all')
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all')
   const [sortField, setSortField] = useState<keyof User | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
