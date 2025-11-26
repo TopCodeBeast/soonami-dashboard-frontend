@@ -15,6 +15,7 @@ interface User {
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
   lastLoginAt: string
+  lastDailyRewardClaimDate?: string
   createdAt: string
   updatedAt: string
 }
@@ -313,6 +314,13 @@ export default function UserManagement() {
                     <SortIcon field="lastLoginAt" />
                   </div>
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('lastDailyRewardClaimDate')}>
+                  <div className="flex items-center space-x-1">
+                    <span>Last Daily Reward</span>
+                    <SortIcon field="lastDailyRewardClaimDate" />
+                  </div>
+                </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
@@ -352,6 +360,9 @@ export default function UserManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleDateString() : 'Never'}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    {user.lastDailyRewardClaimDate ? new Date(user.lastDailyRewardClaimDate).toLocaleDateString() : 'Never'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">

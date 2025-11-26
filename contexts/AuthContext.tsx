@@ -12,6 +12,7 @@ interface User {
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
   lastLoginAt: string
+  lastDailyRewardClaimDate?: string
   createdAt: string
   updatedAt: string
   wallets: Wallet[]

@@ -16,6 +16,9 @@ export default function DashboardLayout({
   useEffect(() => {
     if (!loading && !user) {
       router.push('/')
+    } else if (!loading && user && user.role !== 'admin' && user.role !== 'manager') {
+      // Redirect regular users away from dashboard
+      router.push('/')
     }
   }, [user, loading, router])
 
@@ -29,6 +32,11 @@ export default function DashboardLayout({
 
   if (!user) {
     return null
+  }
+
+  // Only allow admin and manager roles to access dashboard
+  if (user.role !== 'admin' && user.role !== 'manager') {
+    return null // Will redirect via useEffect
   }
 
   return (
