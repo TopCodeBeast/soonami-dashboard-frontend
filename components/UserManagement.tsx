@@ -87,18 +87,21 @@ export default function UserManagement() {
   const handleSaveUser = async (userData: any) => {
     try {
       if (editingUser) {
+        // When editing, allow role change based on current user's permissions
+        // Backend will enforce restrictions
         await api.patch(`/users/${editingUser.id}`, userData)
         toast.success('User updated successfully')
       } else {
-        // User Management page can only create users with role 'user'
-        await api.post('/users', { ...userData, role: 'user' })
+        // When creating, use role from form (restricted by getRoleOptions)
+        await api.post('/users', userData)
         toast.success('User created successfully')
       }
       setShowUserModal(false)
       fetchUsers()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving user:', error)
-      toast.error('Failed to save user')
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to save user'
+      toast.error(errorMessage)
     }
   }
 
@@ -157,7 +160,22 @@ export default function UserManagement() {
   }
 
   const getRoleOptions = () => {
-    // User Management page can only create users with role 'user'
+    // Role options depend on current user's role
+    // Managers can assign any role (user, admin, manager)
+    // Admins can only assign user role
+    if (user?.role === 'manager') {
+      return [
+        { value: 'user', label: 'User' },
+        { value: 'admin', label: 'Admin' },
+        { value: 'manager', label: 'Manager' }
+      ]
+    } else if (user?.role === 'admin') {
+      // Admins can only assign user role
+      return [
+        { value: 'user', label: 'User' }
+      ]
+    }
+    // Default: only user role
     return [
       { value: 'user', label: 'User' }
     ]

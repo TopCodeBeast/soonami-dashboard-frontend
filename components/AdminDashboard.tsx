@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
 import { Plus, Edit, Trash2, Wallet, ChevronLeft, ChevronRight, Search, ChevronUp, ChevronDown } from 'lucide-react'
@@ -55,6 +56,7 @@ interface GemTransaction {
 }
 
 export default function AdminDashboard() {
+  const { user: currentUser } = useAuth()
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
@@ -149,6 +151,13 @@ export default function AdminDashboard() {
 
   const handleCreateUser = async (userData: any) => {
     try {
+      // Only managers can assign admin or manager roles
+      // Admins can only assign user role
+      if (currentUser?.role === 'admin' && (userData.role === 'admin' || userData.role === 'manager')) {
+        toast.error('Admins cannot assign admin or manager roles. Only managers can do this.')
+        return
+      }
+      
       await api.post('/users', userData)
       toast.success('User created successfully')
       fetchUsers()
@@ -163,6 +172,13 @@ export default function AdminDashboard() {
     if (!editingUser) return
     
     try {
+      // Only managers can assign admin or manager roles
+      // Admins can only assign user role
+      if (currentUser?.role === 'admin' && (userData.role === 'admin' || userData.role === 'manager')) {
+        toast.error('Admins cannot assign admin or manager roles. Only managers can do this.')
+        return
+      }
+      
       const payload: any = { ...userData }
       const gemChanged = typeof userData.gem === 'number' && userData.gem !== editingUser.gem
 
@@ -185,6 +201,28 @@ export default function AdminDashboard() {
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Failed to update user')
     }
+  }
+  
+  const getRoleOptions = () => {
+    // Role options depend on current user's role
+    // Managers can assign any role (user, admin, manager)
+    // Admins can only assign user role
+    if (currentUser?.role === 'manager') {
+      return [
+        { value: 'user', label: 'User' },
+        { value: 'admin', label: 'Admin' },
+        { value: 'manager', label: 'Manager' }
+      ]
+    } else if (currentUser?.role === 'admin') {
+      // Admins can only assign user role
+      return [
+        { value: 'user', label: 'User' }
+      ]
+    }
+    // Default: only user role
+    return [
+      { value: 'user', label: 'User' }
+    ]
   }
 
   const handleDeleteUser = async (userId: string) => {
@@ -808,6 +846,7 @@ export default function AdminDashboard() {
           onSave={editingUser ? handleUpdateUser : handleCreateUser}
           title={editingUser ? 'Edit User' : 'Create User'}
           defaultRole="user"
+          roleOptions={getRoleOptions()}
         />
       )}
 

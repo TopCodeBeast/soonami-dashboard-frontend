@@ -45,7 +45,7 @@ export default function GemTransactionHistory() {
   const [searchTerm, setSearchTerm] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [itemsPerPage] = useState(10)
-  const [sortField, setSortField] = useState<keyof GemTransaction | 'user' | 'email' | 'role' | null>(null)
+  const [sortField, setSortField] = useState<keyof GemTransaction | 'user' | 'email' | 'role' | 'totalEarned' | 'currentBalance' | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const [showTransactionModal, setShowTransactionModal] = useState(false)
   const [selectedUserStats, setSelectedUserStats] = useState<{
@@ -156,6 +156,14 @@ export default function GemTransactionHistory() {
       // Sort by total spent
       aValue = a.totalSpent
       bValue = b.totalSpent
+    } else if (sortField === 'totalEarned') {
+      // Sort by total earned
+      aValue = a.totalEarned
+      bValue = b.totalEarned
+    } else if (sortField === 'currentBalance') {
+      // Sort by current balance (gem)
+      aValue = a.user?.gem || 0
+      bValue = b.user?.gem || 0
     } else {
       return 0
     }
@@ -181,7 +189,7 @@ export default function GemTransactionHistory() {
   const startIndex = (currentPage - 1) * itemsPerPage
   const paginatedUserStats = sortedUserStats.slice(startIndex, startIndex + itemsPerPage)
 
-  const handleSort = (field: keyof GemTransaction | 'user' | 'email' | 'role') => {
+  const handleSort = (field: keyof GemTransaction | 'user' | 'email' | 'role' | 'totalEarned' | 'currentBalance') => {
     if (sortField === field) {
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc')
     } else {
@@ -190,7 +198,7 @@ export default function GemTransactionHistory() {
     }
   }
 
-  const SortIcon = ({ field }: { field: keyof GemTransaction | 'user' | 'email' | 'role' }) => {
+  const SortIcon = ({ field }: { field: keyof GemTransaction | 'user' | 'email' | 'role' | 'totalEarned' | 'currentBalance' }) => {
     if (sortField !== field) return <ChevronUp className="h-4 w-4 opacity-50" />
     return sortDirection === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />
   }
@@ -385,11 +393,19 @@ export default function GemTransactionHistory() {
                         <SortIcon field="change" />
                       </div>
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Current Balance
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                        onClick={() => handleSort('currentBalance')}>
+                      <div className="flex items-center space-x-1">
+                        <span>Current Balance</span>
+                        <SortIcon field="currentBalance" />
+                      </div>
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Total Earned
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                        onClick={() => handleSort('totalEarned')}>
+                      <div className="flex items-center space-x-1">
+                        <span>Total Earned</span>
+                        <SortIcon field="totalEarned" />
+                      </div>
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Transactions
@@ -404,11 +420,19 @@ export default function GemTransactionHistory() {
                         <SortIcon field="change" />
                       </div>
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Current Balance
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                        onClick={() => handleSort('currentBalance')}>
+                      <div className="flex items-center space-x-1">
+                        <span>Current Balance</span>
+                        <SortIcon field="currentBalance" />
+                      </div>
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Total Earned
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100"
+                        onClick={() => handleSort('totalEarned')}>
+                      <div className="flex items-center space-x-1">
+                        <span>Total Earned</span>
+                        <SortIcon field="totalEarned" />
+                      </div>
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                       Transactions

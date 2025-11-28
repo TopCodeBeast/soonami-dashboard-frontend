@@ -81,6 +81,12 @@ export default function AdminManagement() {
 
   const handleSaveAdmin = async (adminData: any) => {
     try {
+      // Only managers can create/edit admins
+      if (user?.role !== 'manager') {
+        toast.error('Only managers can create or edit admins')
+        return
+      }
+      
       if (editingAdmin) {
         await api.patch(`/users/${editingAdmin.id}`, adminData)
         toast.success('Admin updated successfully')
@@ -90,9 +96,10 @@ export default function AdminManagement() {
       }
       setShowAdminModal(false)
       fetchAdmins()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving admin:', error)
-      toast.error('Failed to save admin')
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to save admin'
+      toast.error(errorMessage)
     }
   }
 
@@ -148,10 +155,15 @@ export default function AdminManagement() {
   }
 
   const getRoleOptions = () => {
-    // Admin Management page can only create admins with role 'admin'
-    return [
-      { value: 'admin', label: 'Admin' }
-    ]
+    // Only managers can create/edit admins
+    // Admins should not be able to access this page, but if they do, restrict them
+    if (user?.role === 'manager') {
+      return [
+        { value: 'admin', label: 'Admin' }
+      ]
+    }
+    // Admins cannot assign admin role
+    return []
   }
 
   if (loading) {

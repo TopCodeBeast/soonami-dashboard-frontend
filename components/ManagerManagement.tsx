@@ -81,6 +81,12 @@ export default function ManagerManagement() {
 
   const handleSaveManager = async (managerData: any) => {
     try {
+      // Only managers can create/edit other managers
+      if (user?.role !== 'manager') {
+        toast.error('Only managers can create or edit managers')
+        return
+      }
+      
       if (editingManager) {
         await api.patch(`/users/${editingManager.id}`, managerData)
         toast.success('Manager updated successfully')
@@ -90,9 +96,10 @@ export default function ManagerManagement() {
       }
       setShowManagerModal(false)
       fetchManagers()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving manager:', error)
-      toast.error('Failed to save manager')
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to save manager'
+      toast.error(errorMessage)
     }
   }
 
@@ -148,10 +155,14 @@ export default function ManagerManagement() {
   }
 
   const getRoleOptions = () => {
-    // Manager Management page can only create managers with role 'manager'
-    return [
-      { value: 'manager', label: 'Manager' }
-    ]
+    // Only managers can create/edit other managers
+    if (user?.role === 'manager') {
+      return [
+        { value: 'manager', label: 'Manager' }
+      ]
+    }
+    // Admins cannot assign manager role
+    return []
   }
 
   if (loading) {
