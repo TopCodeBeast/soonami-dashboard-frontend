@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import toast from 'react-hot-toast'
 import { Plus, Edit, Trash2, ChevronLeft, ChevronRight, Search, ChevronUp, ChevronDown } from 'lucide-react'
 import UserModal from './UserModal'
+import { isManagerWhitelisted } from '@/lib/manager-whitelist'
 
 interface Manager {
   id: string
@@ -69,36 +70,44 @@ export default function ManagerManagement() {
   const handleDeleteManager = async (managerId: string) => {
     if (!confirm('Are you sure you want to delete this manager?')) return
 
+    if (!canManageManagers()) {
+      toast.error('Only whitelisted managers can delete managers')
+      return
+    }
+
     try {
       await api.delete(`/users/${managerId}`)
       toast.success('Manager deleted successfully')
       fetchManagers()
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error deleting manager:', error)
-      toast.error('Failed to delete manager')
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to delete manager'
+      toast.error(errorMessage)
     }
   }
 
   const handleSaveManager = async (managerData: any) => {
     try {
-      // Only managers can create/edit other managers
-      if (user?.role !== 'manager') {
-        toast.error('Only managers can create or edit managers')
+      // Only whitelisted managers can create/edit users on this page
+      if (!canManageManagers()) {
+        toast.error('Only whitelisted managers can manage users here')
         return
       }
       
       if (editingManager) {
+        // When editing, allow role change (whitelisted manager can set any role)
         await api.patch(`/users/${editingManager.id}`, managerData)
-        toast.success('Manager updated successfully')
+        toast.success('User updated successfully')
       } else {
-        await api.post('/users', { ...managerData, role: 'manager' })
-        toast.success('Manager created successfully')
+        // When creating, use role from form (whitelisted manager can set any role)
+        await api.post('/users', { ...managerData, role: managerData.role || 'manager' })
+        toast.success('User created successfully')
       }
       setShowManagerModal(false)
       fetchManagers()
     } catch (error: any) {
-      console.error('Error saving manager:', error)
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to save manager'
+      console.error('Error saving user:', error)
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to save user'
       toast.error(errorMessage)
     }
   }
@@ -155,14 +164,20 @@ export default function ManagerManagement() {
   }
 
   const getRoleOptions = () => {
-    // Only managers can create/edit other managers
-    if (user?.role === 'manager') {
+    // Only whitelisted managers can assign any role (user, admin, manager)
+    if (user?.role === 'manager' && isManagerWhitelisted(user.email)) {
       return [
+        { value: 'user', label: 'User' },
+        { value: 'admin', label: 'Admin' },
         { value: 'manager', label: 'Manager' }
       ]
     }
-    // Admins cannot assign manager role
+    // Non-whitelisted managers and admins cannot assign manager role
     return []
+  }
+
+  const canManageManagers = () => {
+    return user?.role === 'manager' && isManagerWhitelisted(user.email)
   }
 
   if (loading) {
@@ -181,13 +196,15 @@ export default function ManagerManagement() {
           <h1 className="text-2xl font-bold text-gray-900">Manager Management</h1>
           <p className="text-gray-600">Manage manager users and their permissions</p>
         </div>
-        <button
-          onClick={handleCreateManager}
-          className="bg-primary-600 text-white px-4 py-2 rounded-md hover:bg-primary-700 flex items-center space-x-2"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Manager</span>
-        </button>
+        {canManageManagers() && (
+          <button
+            onClick={handleCreateManager}
+            className="bg-primary-600 text-white px-4 py-2 rounded-md hover:bg-primary-700 flex items-center space-x-2"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Manager</span>
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -331,20 +348,24 @@ export default function ManagerManagement() {
                     {manager.lastLoginAt ? new Date(manager.lastLoginAt).toLocaleDateString() : 'Never'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={() => handleEditManager(manager)}
-                        className="text-primary-600 hover:text-primary-900"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteManager(manager.id)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                    {canManageManagers() ? (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => handleEditManager(manager)}
+                          className="text-primary-600 hover:text-primary-900"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteManager(manager.id)}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-gray-400 text-xs">Whitelist required</span>
+                    )}
                   </td>
                 </tr>
               ))}
