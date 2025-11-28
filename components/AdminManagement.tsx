@@ -155,14 +155,15 @@ export default function AdminManagement() {
   }
 
   const getRoleOptions = () => {
-    // Only managers can create/edit admins
-    // Admins should not be able to access this page, but if they do, restrict them
+    // Managers can assign any role (admin, manager, user) when editing
     if (user?.role === 'manager') {
       return [
-        { value: 'admin', label: 'Admin' }
+        { value: 'user', label: 'User' },
+        { value: 'admin', label: 'Admin' },
+        { value: 'manager', label: 'Manager' }
       ]
     }
-    // Admins cannot assign admin role
+    // Admins cannot assign admin or manager roles
     return []
   }
 
