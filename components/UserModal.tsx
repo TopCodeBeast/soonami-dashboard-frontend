@@ -17,7 +17,6 @@ interface UserFormData {
   email: string
   name?: string
   gem: number
-  password: string
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
   gemTransactionReason?: string
@@ -42,7 +41,6 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
         email: user.email,
         name: user.name || '',
         gem: user.gem || 0,
-        password: '',
         role: user.role,
         isActive: user.isActive,
         gemTransactionReason: '',
@@ -52,7 +50,6 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
         email: '',
         name: '',
         gem: 0,
-        password: '',
         role: defaultRole,
         isActive: true,
         gemTransactionReason: '',
@@ -150,27 +147,6 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
             />
             {errors.gem && (
               <p className="mt-1 text-sm text-red-600">{errors.gem.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password {user && '(leave blank to keep current)'}
-            </label>
-            <input
-              {...register('password', {
-                required: !user ? 'Password is required' : false,
-                minLength: {
-                  value: 6,
-                  message: 'Password must be at least 6 characters'
-                }
-              })}
-              type="password"
-              className="input"
-              placeholder="Enter password"
-            />
-            {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
             )}
           </div>
 

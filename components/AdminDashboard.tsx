@@ -182,10 +182,6 @@ export default function AdminDashboard() {
       const payload: any = { ...userData }
       const gemChanged = typeof userData.gem === 'number' && userData.gem !== editingUser.gem
 
-      if (!userData.password) {
-        delete payload.password
-      }
-
       if (!gemChanged) {
         delete payload.gemTransactionReason
       } else if (!payload.gemTransactionReason) {
