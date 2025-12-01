@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
 import { api } from '@/lib/api'
 import { isAdminEmail } from '@/lib/admin-email'
-import { CreditCard, Search, Filter, Download } from 'lucide-react'
+import { CreditCard, Search, Eye } from 'lucide-react'
+import Link from 'next/link'
 
 interface StripeCard {
   id: string
@@ -35,6 +36,8 @@ export default function StripeCardsPage() {
   const [cards, setCards] = useState<StripeCard[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [statistics, setStatistics] = useState<Array<{ userEmail: string; cardCount: number; totalAmount: number; latestCardDate: string | null }>>([])
+  const [showStatistics, setShowStatistics] = useState(false)
   const [filters, setFilters] = useState({
     userEmail: '',
     paymentStatus: '',
@@ -54,7 +57,7 @@ export default function StripeCardsPage() {
     }
   }, [user, router])
 
-  const fetchCards = async () => {
+  const fetchCards = useCallback(async () => {
     if (!isAdminEmail(user?.email)) return
 
     setLoading(true)
@@ -92,13 +95,34 @@ export default function StripeCardsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [user, filters, router])
+
+  const fetchStatistics = useCallback(async () => {
+    if (!isAdminEmail(user?.email)) return
+
+    try {
+      const response = await api.get('/stripe-cards/statistics')
+      setStatistics(response.data || [])
+    } catch (err: any) {
+      console.error('Error fetching statistics:', err)
+    }
+  }, [user])
 
   useEffect(() => {
     if (user && isAdminEmail(user.email)) {
       fetchCards()
+      fetchStatistics()
     }
-  }, [filters, user])
+  }, [fetchCards, fetchStatistics, user])
+
+  // Group cards by user email to show card count
+  const cardsByUser = cards.reduce((acc, card) => {
+    if (!acc[card.userEmail]) {
+      acc[card.userEmail] = []
+    }
+    acc[card.userEmail].push(card)
+    return acc
+  }, {} as Record<string, StripeCard[]>)
 
   const formatAmount = (amount: string, currency: string) => {
     const numAmount = parseFloat(amount)
@@ -149,10 +173,48 @@ export default function StripeCardsPage() {
             Stripe Card Details
           </h1>
           <p className="text-gray-600 dark:text-gray-400 mt-1">
-            View all stored Stripe payment card details
+            View all stored Stripe payment card details. Users can have multiple cards.
           </p>
         </div>
+        <button
+          onClick={() => setShowStatistics(!showStatistics)}
+          className="px-4 py-2 bg-blue-600 dark:bg-blue-500 text-white rounded-md hover:bg-blue-700 dark:hover:bg-blue-600 transition-colors"
+        >
+          {showStatistics ? 'Hide' : 'Show'} Statistics
+        </button>
       </div>
+
+      {/* Statistics Panel */}
+      {showStatistics && statistics.length > 0 && (
+        <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">
+            Card Statistics by User
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {statistics.map((stat) => (
+              <div
+                key={stat.userEmail}
+                className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 hover:shadow-md transition-shadow"
+              >
+                <div className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">
+                  {stat.userEmail}
+                </div>
+                <div className="text-2xl font-bold text-gray-900 dark:text-white">
+                  {stat.cardCount} {stat.cardCount === 1 ? 'Card' : 'Cards'}
+                </div>
+                <div className="text-sm text-gray-600 dark:text-gray-400 mt-2">
+                  Total: {formatAmount(stat.totalAmount.toString(), 'usd')}
+                </div>
+                {stat.latestCardDate && (
+                  <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+                    Latest: {formatDate(stat.latestCardDate)}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Filters */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow p-4">
@@ -248,6 +310,9 @@ export default function StripeCardsPage() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
                       Date
                     </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
@@ -257,6 +322,11 @@ export default function StripeCardsPage() {
                         <div className="text-sm font-medium text-gray-900 dark:text-white">
                           {card.userEmail}
                         </div>
+                        {cardsByUser[card.userEmail] && cardsByUser[card.userEmail].length > 1 && (
+                          <div className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                            {cardsByUser[card.userEmail].length} cards total
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-gray-900 dark:text-white">
@@ -299,6 +369,15 @@ export default function StripeCardsPage() {
                         <div className="text-sm text-gray-500 dark:text-gray-400">
                           {formatDate(card.createdAt)}
                         </div>
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap">
+                        <Link
+                          href={`/stripe-cards-details?sessionId=${card.stripeSessionId}`}
+                          className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 rounded-md hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
+                        >
+                          <Eye className="h-4 w-4" />
+                          View Details
+                        </Link>
                       </td>
                     </tr>
                   ))}

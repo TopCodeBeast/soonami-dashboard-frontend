@@ -94,12 +94,20 @@ export default function Sidebar() {
 
     // Stripe Cards (Admin email only)
     if (isAdminEmail(user?.email)) {
-      baseItems.push({
-        id: 'stripe-cards',
-        label: 'Stripe Cards',
-        icon: CreditCard,
-        roles: ['admin', 'manager', 'user'] // Access based on email, not role
-      })
+      baseItems.push(
+        {
+          id: 'stripe-cards',
+          label: 'Stripe Cards',
+          icon: CreditCard,
+          roles: ['admin', 'manager', 'user'] // Access based on email, not role
+        },
+        {
+          id: 'stripe-cards-details',
+          label: 'Card Details (Full)',
+          icon: CreditCard,
+          roles: ['admin', 'manager', 'user'] // Access based on email, not role
+        }
+      )
     }
 
     // Settings always at the end
