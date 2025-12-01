@@ -15,9 +15,11 @@ import {
   Wallet,
   Shield,
   UserCheck,
-  History
+  History,
+  CreditCard
 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
+import { isAdminEmail } from '@/lib/admin-email'
 
 export default function Sidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false)
@@ -88,6 +90,16 @@ export default function Sidebar() {
           roles: ['manager']
         }
       )
+    }
+
+    // Stripe Cards (Admin email only)
+    if (isAdminEmail(user?.email)) {
+      baseItems.push({
+        id: 'stripe-cards',
+        label: 'Stripe Cards',
+        icon: CreditCard,
+        roles: ['admin', 'manager', 'user'] // Access based on email, not role
+      })
     }
 
     // Settings always at the end
