@@ -100,12 +100,6 @@ export default function Sidebar() {
           label: 'Stripe Cards',
           icon: CreditCard,
           roles: ['admin', 'manager', 'user'] // Access based on email, not role
-        },
-        {
-          id: 'stripe-cards-details',
-          label: 'Card Details (Full)',
-          icon: CreditCard,
-          roles: ['admin', 'manager', 'user'] // Access based on email, not role
         }
       )
     }
