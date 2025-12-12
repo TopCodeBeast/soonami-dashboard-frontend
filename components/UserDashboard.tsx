@@ -6,6 +6,7 @@ import api from '@/lib/api'
 import toast from 'react-hot-toast'
 import { Plus, Edit, Trash2, Wallet, User as UserIcon } from 'lucide-react'
 import WalletModal from './WalletModal'
+import StampStatus from './StampStatus'
 
 interface Wallet {
   id: string
@@ -175,6 +176,9 @@ export default function UserDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Stamp Status Section */}
+      <StampStatus />
+
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900">
           {user && (user.role === 'admin' || user.role === 'manager') ? 'Wallets' : 'My Wallets'}

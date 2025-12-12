@@ -13,6 +13,9 @@ interface User {
   isActive: boolean
   lastLoginAt: string
   lastDailyRewardClaimDate?: string
+  stampsCollected?: number
+  lastStampClaimDate?: string
+  firstStampClaimDate?: string
   createdAt: string
   updatedAt: string
   wallets: Wallet[]
