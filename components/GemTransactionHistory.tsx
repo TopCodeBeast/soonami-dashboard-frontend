@@ -135,6 +135,15 @@ export default function GemTransactionHistory() {
 
   const totalEarned = userStatsArray.reduce((sum, stats) => sum + stats.totalEarned, 0)
   const totalSpent = userStatsArray.reduce((sum, stats) => sum + stats.totalSpent, 0)
+  
+  // Calculate balance discrepancy for current user
+  // Current Balance = Total Earned - Total Spent + Other Sources (initial balance, manual adjustments, etc.)
+  const currentUserStats = userStatsArray.find(stats => stats.user.id === user?.id)
+  const calculatedBalance = currentUserStats 
+    ? currentUserStats.totalEarned - currentUserStats.totalSpent
+    : 0
+  const actualBalance = user?.gem || 0
+  const balanceDifference = actualBalance - calculatedBalance
 
   // Sort user stats
   const sortedUserStats = [...filteredUserStats].sort((a, b) => {
@@ -294,11 +303,28 @@ export default function GemTransactionHistory() {
 
         <div className="bg-white p-6 rounded-lg shadow-sm border border-gray-200">
           <div className="flex items-center justify-between">
-            <div>
+            <div className="flex-1">
               <p className="text-sm font-medium text-gray-600">Current Balance</p>
               <p className="text-2xl font-bold text-blue-600 mt-2">
                 {user ? (user.gem || 0).toLocaleString() : 0}
               </p>
+              {balanceDifference !== 0 && user && (
+                <div className="mt-1">
+                  <p className="text-xs text-gray-500">
+                    {balanceDifference > 0 
+                      ? `+${balanceDifference} from other sources` 
+                      : `${balanceDifference} adjustment`}
+                  </p>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    (Initial balance, manual adjustments, etc.)
+                  </p>
+                </div>
+              )}
+              {balanceDifference === 0 && user && (
+                <p className="text-xs text-gray-400 mt-1">
+                  = Earned ({totalEarned}) - Spent ({totalSpent})
+                </p>
+              )}
             </div>
             <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
               <Coins className="h-6 w-6 text-blue-600" />
@@ -490,6 +516,19 @@ export default function GemTransactionHistory() {
                       <div className="text-sm font-medium text-gray-900">
                         {stats.user?.gem?.toLocaleString() || 0} gems
                       </div>
+                      {(() => {
+                        const calculated = stats.totalEarned - stats.totalSpent
+                        const actual = stats.user?.gem || 0
+                        const diff = actual - calculated
+                        if (diff !== 0) {
+                          return (
+                            <div className="text-xs text-gray-500 mt-0.5">
+                              {diff > 0 ? `+${diff} other` : `${diff} adj`}
+                            </div>
+                          )
+                        }
+                        return null
+                      })()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-semibold text-green-600">

@@ -16,7 +16,8 @@ import {
   Shield,
   UserCheck,
   History,
-  CreditCard
+  CreditCard,
+  Calendar
 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import { isAdminEmail } from '@/lib/admin-email'
@@ -38,6 +39,12 @@ export default function Sidebar() {
       },
       {
         id: 'wallets',
+        label: 'Stamps',
+        icon: Calendar,
+        roles: ['user', 'admin', 'manager']
+      },
+      {
+        id: 'wallet-management',
         label: 'Wallets',
         icon: Wallet,
         roles: ['user', 'admin', 'manager']
@@ -167,9 +174,16 @@ export default function Sidebar() {
                 <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
                   {user?.email}
                 </p>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200 mt-1">
-                  {user?.role}
-                </span>
+                <div className="flex items-center space-x-2 mt-1">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary-100 dark:bg-primary-900 text-primary-800 dark:text-primary-200">
+                    {user?.role}
+                  </span>
+                  {user?.stampsCollected !== undefined && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200">
+                      {user.stampsCollected}/7 Stamps
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           </div>

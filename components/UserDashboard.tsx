@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { Plus, Edit, Trash2, Wallet, User as UserIcon } from 'lucide-react'
 import WalletModal from './WalletModal'
 import StampStatus from './StampStatus'
+import RewardHistory from './RewardHistory'
 
 interface Wallet {
   id: string
@@ -178,6 +179,9 @@ export default function UserDashboard() {
     <div className="space-y-6">
       {/* Stamp Status Section */}
       <StampStatus />
+
+      {/* Reward History Section */}
+      <RewardHistory />
 
       <div className="flex justify-between items-center">
         <h2 className="text-2xl font-bold text-gray-900">
