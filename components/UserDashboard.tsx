@@ -8,6 +8,7 @@ import { Plus, Edit, Trash2, Wallet, User as UserIcon } from 'lucide-react'
 import WalletModal from './WalletModal'
 import StampStatus from './StampStatus'
 import RewardHistory from './RewardHistory'
+import UserItems from './UserItems'
 
 interface Wallet {
   id: string
@@ -179,6 +180,9 @@ export default function UserDashboard() {
     <div className="space-y-6">
       {/* Stamp Status Section */}
       <StampStatus />
+
+      {/* Current Items Section */}
+      <UserItems />
 
       {/* Reward History Section */}
       <RewardHistory />

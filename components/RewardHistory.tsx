@@ -125,10 +125,12 @@ export default function RewardHistory() {
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center space-x-2">
-                      <h4 className="font-semibold text-gray-900">
-                        {reward.amount} {reward.rewardName}
+                      <h4 className={`font-semibold ${reward.amount < 0 ? 'text-red-600' : 'text-gray-900'}`}>
+                        {reward.amount < 0 ? 'Used' : 'Earned'} {Math.abs(reward.amount)} {reward.rewardName}
                       </h4>
-                      <span className="text-xs text-gray-500">×{reward.amount}</span>
+                      <span className={`text-xs ${reward.amount < 0 ? 'text-red-500' : 'text-gray-500'}`}>
+                        {reward.amount < 0 ? '−' : '+'}{Math.abs(reward.amount)}
+                      </span>
                     </div>
                     <div className="flex items-center space-x-2 mt-1">
                       <Calendar className="h-3 w-3 text-gray-400" />
@@ -139,9 +141,22 @@ export default function RewardHistory() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-white/50">
-                    <Clock className="h-3 w-3 mr-1" />
-                    {formatDate(reward.createdAt).split(',')[0]}
+                  <div className={`inline-flex items-center px-2 py-1 rounded text-xs font-medium ${
+                    reward.amount < 0 
+                      ? 'bg-red-100 text-red-700 border border-red-200' 
+                      : 'bg-white/50'
+                  }`}>
+                    {reward.amount < 0 ? (
+                      <>
+                        <span className="mr-1">−</span>
+                        <span>Used</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="h-3 w-3 mr-1" />
+                        {formatDate(reward.createdAt).split(',')[0]}
+                      </>
+                    )}
                   </div>
                 </div>
               </div>
