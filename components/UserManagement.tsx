@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
-import { Plus, Edit, Trash2, ChevronLeft, ChevronRight, Search, ChevronUp, ChevronDown } from 'lucide-react'
+import { Plus, Edit, Trash2, ChevronLeft, ChevronRight, Search, ChevronUp, ChevronDown, Calendar } from 'lucide-react'
 import UserModal from './UserModal'
 
 interface User {
@@ -81,6 +81,20 @@ export default function UserManagement() {
     } catch (error) {
       console.error('Error deleting user:', error)
       toast.error('Failed to delete user')
+    }
+  }
+
+  const handleSetupStampsTo6 = async (userId: string, userEmail: string) => {
+    if (!confirm(`Set stamps to 6 for ${userEmail}? This will make them eligible to claim the 7th stamp for testing.`)) return
+
+    try {
+      const response = await api.post(`/stamps/setup-to-6/${userId}`)
+      toast.success(response.data.message || 'Stamps set to 6 successfully')
+      fetchUsers()
+    } catch (error: any) {
+      console.error('Error setting stamps to 6:', error)
+      const errorMessage = error.response?.data?.message || 'Failed to set stamps to 6'
+      toast.error(errorMessage)
     }
   }
 
@@ -387,12 +401,21 @@ export default function UserManagement() {
                       <button
                         onClick={() => handleEditUser(user)}
                         className="text-primary-600 hover:text-primary-900"
+                        title="Edit user"
                       >
                         <Edit className="h-4 w-4" />
                       </button>
                       <button
+                        onClick={() => handleSetupStampsTo6(user.id, user.email)}
+                        className="text-blue-600 hover:text-blue-900"
+                        title="Set stamps to 6 for testing"
+                      >
+                        <Calendar className="h-4 w-4" />
+                      </button>
+                      <button
                         onClick={() => handleDeleteUser(user.id)}
                         className="text-red-600 hover:text-red-900"
+                        title="Delete user"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

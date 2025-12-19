@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
-import { Calendar, Gift, Clock, CheckCircle2 } from 'lucide-react'
+import { Calendar, Gift, Clock, CheckCircle2, Settings } from 'lucide-react'
 
 interface StampStatus {
   stampsCollected: number
@@ -34,6 +34,10 @@ export default function StampStatus() {
   const [stampStatus, setStampStatus] = useState<StampStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [claiming, setClaiming] = useState(false)
+  const [settingStamps, setSettingStamps] = useState(false)
+  
+  // Check if user is admin or manager
+  const isAdminOrManager = user?.role === 'admin' || user?.role === 'manager'
 
   useEffect(() => {
     if (user) {
@@ -82,6 +86,28 @@ export default function StampStatus() {
       toast.error(error.response?.data?.message || 'Failed to claim stamp')
     } finally {
       setClaiming(false)
+    }
+  }
+
+  const handleSetupStampsTo6 = async () => {
+    if (!user?.id || settingStamps) return
+    
+    if (!confirm('Set your stamps to 6 for testing? This will make you eligible to claim the 7th stamp.')) {
+      return
+    }
+
+    setSettingStamps(true)
+    try {
+      const response = await api.post(`/stamps/setup-to-6/${user.id}`)
+      toast.success(response.data.message || 'Stamps set to 6 successfully')
+      // Refresh stamp status
+      await fetchStampStatus()
+    } catch (error: any) {
+      console.error('Failed to set stamps to 6:', error)
+      const errorMessage = error.response?.data?.message || 'Failed to set stamps to 6'
+      toast.error(errorMessage)
+    } finally {
+      setSettingStamps(false)
     }
   }
 
@@ -186,6 +212,38 @@ export default function StampStatus() {
           </div>
           <p className="text-xs text-purple-700 mt-1">
             Rewards: 5 Gems, 1 Backflip, 1 Choice Priority, or 1 Rekall Token Airdrop
+          </p>
+        </div>
+      )}
+
+      {/* Admin/Manager Testing Button */}
+      {isAdminOrManager && (
+        <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Settings className="h-4 w-4 text-yellow-600" />
+              <span className="text-sm font-medium text-yellow-800">Testing Mode</span>
+            </div>
+            <button
+              onClick={handleSetupStampsTo6}
+              disabled={settingStamps}
+              className="px-3 py-1.5 text-xs font-medium text-yellow-800 bg-yellow-100 hover:bg-yellow-200 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1"
+            >
+              {settingStamps ? (
+                <>
+                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-yellow-600"></div>
+                  <span>Setting...</span>
+                </>
+              ) : (
+                <>
+                  <Calendar className="h-3 w-3" />
+                  <span>Set to 6 Stamps</span>
+                </>
+              )}
+            </button>
+          </div>
+          <p className="text-xs text-yellow-700 mt-1">
+            Set your stamps to 6 for testing the 7th stamp reward
           </p>
         </div>
       )}
