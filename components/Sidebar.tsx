@@ -55,13 +55,14 @@ export default function Sidebar() {
         label: 'Gem Transactions',
         icon: History,
         roles: ['admin', 'manager']
-      },
-      {
-        id: 'analytics-chat',
-        label: 'Analytics Chat',
-        icon: MessageSquare,
-        roles: ['admin', 'manager', 'user']
       }
+      // Analytics Chat hidden for now
+      // {
+      //   id: 'analytics-chat',
+      //   label: 'Analytics Chat',
+      //   icon: MessageSquare,
+      //   roles: ['admin', 'manager', 'user']
+      // }
     ]
 
     // Admin-specific items (can manage users only)
