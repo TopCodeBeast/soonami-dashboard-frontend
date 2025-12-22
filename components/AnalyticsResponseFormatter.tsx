@@ -235,15 +235,20 @@ export default function AnalyticsResponseFormatter({ content, analyticsData }: F
     
     // Parse emoji lines (e.g., "💀 Total Deaths: 5" or "📦 Choice Priority")
     const emojiMatch = line.match(/^([^\s]+)\s+(.+)$/)
-    if (emojiMatch && /[\u{1F300}-\u{1F9FF}]/u.test(emojiMatch[1])) {
-      // Check if it's a key-value with emoji
-      const kvMatch = emojiMatch[2].match(/^([^:]+):\s*(.+)$/)
-      if (kvMatch) {
-        return {
-          type: 'emojikv',
-          emoji: emojiMatch[1],
-          key: kvMatch[1].trim(),
-          value: kvMatch[2].trim()
+    if (emojiMatch) {
+      // Check if first part is likely an emoji (non-ASCII character)
+      const firstChar = emojiMatch[1]
+      const isEmoji = firstChar && firstChar.length > 0 && firstChar.charCodeAt(0) > 127
+      if (isEmoji) {
+        // Check if it's a key-value with emoji
+        const kvMatch = emojiMatch[2].match(/^([^:]+):\s*(.+)$/)
+        if (kvMatch) {
+          return {
+            type: 'emojikv',
+            emoji: emojiMatch[1],
+            key: kvMatch[1].trim(),
+            value: kvMatch[2].trim()
+          }
         }
       }
       return {
