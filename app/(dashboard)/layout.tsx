@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import Sidebar from '@/components/Sidebar'
 
 export default function DashboardLayout({
@@ -12,13 +12,20 @@ export default function DashboardLayout({
 }) {
   const { user, loading } = useAuth()
   const router = useRouter()
+  const redirectAttempted = useRef(false)
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/')
-    } else if (!loading && user && user.role !== 'admin' && user.role !== 'manager') {
-      // Redirect regular users away from dashboard
-      router.push('/')
+    if (loading) return
+    
+    // Check if redirect is needed
+    const needsRedirect = !user || (user && user.role === 'user')
+    
+    if (needsRedirect && !redirectAttempted.current) {
+      redirectAttempted.current = true
+      router.replace('/')
+    } else if (!needsRedirect) {
+      // Reset flag when user is allowed (admin/manager)
+      redirectAttempted.current = false
     }
   }, [user, loading, router])
 
@@ -34,8 +41,8 @@ export default function DashboardLayout({
     return null
   }
 
-  // Only allow admin and manager roles to access dashboard
-  if (user.role !== 'admin' && user.role !== 'manager') {
+  // Block user role from accessing dashboard
+  if (user.role === 'user') {
     return null // Will redirect via useEffect
   }
 

@@ -69,9 +69,19 @@ export default function StampStatus() {
 
       if (data.success) {
         if (data.reward) {
+          // Show reward popup with longer duration for Day 7 reward
           toast.success(
-            `🎉 Congratulations! You received ${data.reward.amount} ${data.reward.name}!`,
-            { duration: 5000 }
+            `🎉 Congratulations! You collected 7 stamps and received ${data.reward.amount} ${data.reward.name}!`,
+            { 
+              duration: 8000,
+              icon: '🎁',
+              style: {
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                color: 'white',
+                fontSize: '16px',
+                padding: '16px',
+              }
+            }
           )
         } else {
           toast.success(data.message || 'Stamp collected!', { duration: 3000 })
@@ -201,17 +211,17 @@ export default function StampStatus() {
         )}
       </div>
 
-      {/* Reward Info */}
+      {/* Reward Info - Show when at 7 stamps */}
       {isComplete && (
-        <div className="mb-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+        <div className="mb-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border-2 border-purple-300 animate-pulse">
           <div className="flex items-center space-x-2">
-            <Gift className="h-5 w-5 text-purple-600" />
-            <p className="text-sm font-medium text-purple-900">
-              Collect 7 stamps to receive a random reward!
+            <Gift className="h-6 w-6 text-purple-600 animate-bounce" />
+            <p className="text-base font-bold text-purple-900">
+              🎉 Day 7 Complete! You've earned your reward! 🎉
             </p>
           </div>
-          <p className="text-xs text-purple-700 mt-1">
-            Rewards: 5 Gems, 1 Backflip, 1 Choice Priority, or 1 Rekall Token Airdrop
+          <p className="text-sm text-purple-700 mt-2">
+            Come back tomorrow to start collecting Day 1 stamps again!
           </p>
         </div>
       )}
@@ -266,6 +276,18 @@ export default function StampStatus() {
               <span>Claim Stamp</span>
             </>
           )}
+        </button>
+      )}
+
+      {/* Show message when at 7 stamps (Day 7 completed) */}
+      {isComplete && !stampStatus.eligible && (
+        <button
+          disabled
+          className="w-full btn btn-secondary opacity-50 cursor-not-allowed"
+        >
+          {stampStatus.minutesUntilNext
+            ? `Come back tomorrow (in ${Math.ceil((stampStatus.minutesUntilNext || 0) / 60)} hours) to start Day 1`
+            : 'Day 7 Complete! Come back tomorrow for Day 1'}
         </button>
       )}
 

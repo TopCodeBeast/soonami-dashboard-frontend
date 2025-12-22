@@ -35,25 +35,25 @@ export default function Sidebar() {
         id: 'dashboard',
         label: 'Dashboard',
         icon: Home,
-        roles: ['user', 'admin', 'manager']
+        roles: ['admin', 'manager']
       },
       {
         id: 'wallets',
         label: 'Stamps',
         icon: Calendar,
-        roles: ['user', 'admin', 'manager']
+        roles: ['admin', 'manager']
       },
       {
         id: 'wallet-management',
         label: 'Wallets',
         icon: Wallet,
-        roles: ['user', 'admin', 'manager']
+        roles: ['admin', 'manager']
       },
       {
         id: 'transactions',
         label: 'Gem Transactions',
         icon: History,
-        roles: ['user', 'admin', 'manager']
+        roles: ['admin', 'manager']
       }
     ]
 
@@ -106,7 +106,7 @@ export default function Sidebar() {
           id: 'stripe-cards',
           label: 'Stripe Cards',
           icon: CreditCard,
-          roles: ['admin', 'manager', 'user'] // Access based on email, not role
+          roles: ['admin', 'manager'] // Access based on email, not role
         }
       )
     }
@@ -116,7 +116,7 @@ export default function Sidebar() {
       id: 'settings',
       label: 'Settings',
       icon: Settings,
-      roles: ['user', 'admin', 'manager']
+      roles: ['admin', 'manager']
     })
 
     return baseItems
@@ -192,31 +192,33 @@ export default function Sidebar() {
         {/* Navigation */}
         <nav className="flex-1 p-4">
           <ul className="space-y-2">
-            {menuItems.map((item) => {
-              const Icon = item.icon
-              const href = `/${item.id}`
-              const isActive = pathname === href || (item.id === 'dashboard' && pathname === '/dashboard')
-              
-              return (
-                <li key={item.id}>
-                  <Link
-                    href={href}
-                    className={`
-                      w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors
-                      ${isActive 
-                        ? 'bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300' 
-                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white'
-                      }
-                      ${isCollapsed ? 'justify-center' : 'justify-start'}
-                    `}
-                    title={isCollapsed ? item.label : undefined}
-                  >
-                    <Icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
-                    {!isCollapsed && item.label}
-                  </Link>
-                </li>
-              )
-            })}
+            {menuItems
+              .filter((item) => item.roles.includes(user?.role || ''))
+              .map((item) => {
+                const Icon = item.icon
+                const href = `/${item.id}`
+                const isActive = pathname === href || (item.id === 'dashboard' && pathname === '/dashboard')
+                
+                return (
+                  <li key={item.id}>
+                    <Link
+                      href={href}
+                      className={`
+                        w-full flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors
+                        ${isActive 
+                          ? 'bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300' 
+                          : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white'
+                        }
+                        ${isCollapsed ? 'justify-center' : 'justify-start'}
+                      `}
+                      title={isCollapsed ? item.label : undefined}
+                    >
+                      <Icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
+                      {!isCollapsed && item.label}
+                    </Link>
+                  </li>
+                )
+              })}
           </ul>
         </nav>
 

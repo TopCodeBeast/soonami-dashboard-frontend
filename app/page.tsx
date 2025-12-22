@@ -12,8 +12,11 @@ export default function Home() {
 
   useEffect(() => {
     if (!loading && user) {
-      // Redirect authenticated users to dashboard
-      router.push('/dashboard')
+      // Only redirect admin and manager roles to dashboard
+      // User role should stay on home page
+      if (user.role === 'admin' || user.role === 'manager') {
+        router.push('/dashboard')
+      }
     }
   }, [user, loading, router])
 
@@ -25,7 +28,8 @@ export default function Home() {
     )
   }
 
-  if (user) {
+  // Only redirect admin/manager roles, allow user role to stay on home page
+  if (user && (user.role === 'admin' || user.role === 'manager')) {
     return null // Will redirect via useEffect
   }
 
