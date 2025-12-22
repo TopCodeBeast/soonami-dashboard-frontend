@@ -17,7 +17,8 @@ import {
   UserCheck,
   History,
   CreditCard,
-  Calendar
+  Calendar,
+  MessageSquare
 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import { isAdminEmail } from '@/lib/admin-email'
@@ -54,6 +55,12 @@ export default function Sidebar() {
         label: 'Gem Transactions',
         icon: History,
         roles: ['admin', 'manager']
+      },
+      {
+        id: 'analytics-chat',
+        label: 'Analytics Chat',
+        icon: MessageSquare,
+        roles: ['admin', 'manager', 'user']
       }
     ]
 
