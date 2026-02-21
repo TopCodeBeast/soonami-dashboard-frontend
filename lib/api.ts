@@ -1,7 +1,9 @@
 import axios from 'axios'
 import Cookies from 'js-cookie'
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5001'
+// Use Python backend (port 8005) which proxies to TypeScript backend
+// Python backend handles token creation and activity tracking
+const API_URL = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_PYTHON_API_URL || 'http://localhost:8005'
 
 export const api = axios.create({
   baseURL: API_URL,

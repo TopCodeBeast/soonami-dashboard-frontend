@@ -19,6 +19,7 @@ export default function LoginForm() {
   const [step, setStep] = useState<'email' | 'code'>('email')
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [loginError, setLoginError] = useState<string>('')
   const { loginWithCode } = useAuth()
   const router = useRouter()
   
@@ -42,25 +43,66 @@ export default function LoginForm() {
 
   const onVerifyCode = async (data: CodeData) => {
     setIsLoading(true)
+    setLoginError('') // Clear previous errors
     try {
-      // Verify code and login
-      // Backend will check if user is admin/manager and active
+      // Verify code and login through Python backend
+      // Python backend handles token creation via TypeScript backend
       const response = await api.post('/auth/verify-code', {
         email: email,
         code: data.code,
       })
       
-      if (response.data.accessToken) {
+      // Python backend returns: { ok, user_id, remote, is_first_login, stamp_info, accessToken, refreshToken, user }
+      if (response.data.accessToken && response.data.user) {
         const user = response.data.user
         
-        // Login successful
-        await loginWithCode(response.data)
+        // Login successful - use tokens from Python backend response
+        await loginWithCode({
+          accessToken: response.data.accessToken,
+          refreshToken: response.data.refreshToken,
+          user: response.data.user
+        })
         toast.success(`✅ Logged in as ${user.name || email}`)
+        router.push('/dashboard')
+      } else if (response.data.ok) {
+        // Fallback: if response is ok but no tokens, still proceed
+        toast.success(`✅ Logged in`)
         router.push('/dashboard')
       }
     } catch (error: any) {
-      // Backend already checks for admin/manager role and active status
-      toast.error(error.response?.data?.message || 'Invalid verification code')
+      // Get error message from backend response
+      // NestJS ConflictException (409) returns: { statusCode: 409, message: "..." }
+      // NestJS UnauthorizedException (401) returns: { statusCode: 401, message: "..." }
+      let errorMessage = 'Invalid or expired verification code'
+      
+      console.log('🔍 Login error details:', {
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        data: error.response?.data,
+        fullError: error
+      })
+      
+      if (error.response?.data) {
+        const responseData = error.response.data
+        
+        // NestJS error format: { statusCode: number, message: string }
+        if (responseData.message) {
+          errorMessage = responseData.message
+        } else if (responseData.detail) {
+          errorMessage = responseData.detail
+        } else if (typeof responseData === 'string') {
+          errorMessage = responseData
+        } else if (responseData.error) {
+          errorMessage = responseData.error
+        }
+      } else if (error.message) {
+        errorMessage = error.message
+      }
+      
+      console.log('📝 Final error message:', errorMessage)
+      
+      setLoginError(errorMessage)
+      toast.error(errorMessage)
     } finally {
       setIsLoading(false)
     }
@@ -69,6 +111,7 @@ export default function LoginForm() {
   const handleBackToEmail = () => {
     setStep('email')
     codeForm.reset()
+    setLoginError('') // Clear error when going back
   }
 
   if (step === 'code') {
@@ -99,6 +142,11 @@ export default function LoginForm() {
             {codeForm.formState.errors.code && (
               <p className="mt-1 text-sm text-red-600 dark:text-red-400">
                 {codeForm.formState.errors.code.message}
+              </p>
+            )}
+            {loginError && (
+              <p className="mt-1 text-sm text-red-600 dark:text-red-400">
+                {loginError}
               </p>
             )}
           </div>
