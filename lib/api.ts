@@ -12,13 +12,15 @@ export const api = axios.create({
   },
 })
 
-// Request interceptor to add auth token
+// Request interceptor: auth token + frontend identifier (so backend does not create/store token for dashboard)
 api.interceptors.request.use(
   (config) => {
     const token = Cookies.get('accessToken')
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
+    // Dashboard: no token in DB, no expiry. Backend checks this header and skips createToken.
+    config.headers['X-Frontend-Service'] = 'soonami-dashboard-frontend'
     return config
   },
   (error) => {
