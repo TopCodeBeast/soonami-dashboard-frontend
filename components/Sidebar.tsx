@@ -18,7 +18,8 @@ import {
   History,
   CreditCard,
   Calendar,
-  MessageSquare
+  MessageSquare,
+  Key
 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import { isAdminEmail } from '@/lib/admin-email'
@@ -101,6 +102,12 @@ export default function Sidebar() {
           id: 'managers',
           label: 'Manager Management',
           icon: UserCheck,
+          roles: ['manager']
+        },
+        {
+          id: 'user_tokens',
+          label: 'User Tokens',
+          icon: Key,
           roles: ['manager']
         }
       )
