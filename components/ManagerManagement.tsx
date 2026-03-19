@@ -18,6 +18,8 @@ interface Manager {
   lastLoginAt: string
   createdAt: string
   updatedAt: string
+  socketPort?: number
+  pixelStreamUrl?: string
 }
 
 export default function ManagerManagement() {
@@ -33,6 +35,13 @@ export default function ManagerManagement() {
   const [sortField, setSortField] = useState<keyof Manager | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const { user } = useAuth()
+
+  const getSocketUrl = (socketPort?: number) => {
+    if (!socketPort) return 'Not assigned'
+    const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws'
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
+    return `${protocol}://${host}:${socketPort}`
+  }
 
   useEffect(() => {
     fetchManagers()
@@ -319,6 +328,12 @@ export default function ManagerManagement() {
                   </div>
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Socket URL
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Pixel Stream URL
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -346,6 +361,12 @@ export default function ManagerManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {manager.lastLoginAt ? new Date(manager.lastLoginAt).toLocaleDateString() : 'Never'}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    <span className="break-all">{getSocketUrl(manager.socketPort)}</span>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    <span className="break-all">{manager.pixelStreamUrl || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     {canManageManagers() ? (

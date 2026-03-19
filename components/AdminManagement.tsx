@@ -17,6 +17,8 @@ interface Admin {
   lastLoginAt: string
   createdAt: string
   updatedAt: string
+  socketPort?: number
+  pixelStreamUrl?: string
 }
 
 export default function AdminManagement() {
@@ -32,6 +34,13 @@ export default function AdminManagement() {
   const [sortField, setSortField] = useState<keyof Admin | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const { user } = useAuth()
+
+  const getSocketUrl = (socketPort?: number) => {
+    if (!socketPort) return 'Not assigned'
+    const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws'
+    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
+    return `${protocol}://${host}:${socketPort}`
+  }
 
   useEffect(() => {
     fetchAdmins()
@@ -304,6 +313,12 @@ export default function AdminManagement() {
                   </div>
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Socket URL
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Pixel Stream URL
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -331,6 +346,12 @@ export default function AdminManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {admin.lastLoginAt ? new Date(admin.lastLoginAt).toLocaleDateString() : 'Never'}
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    <span className="break-all">{getSocketUrl(admin.socketPort)}</span>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    <span className="break-all">{admin.pixelStreamUrl || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
