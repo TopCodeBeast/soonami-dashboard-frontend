@@ -18,6 +18,8 @@ interface User {
   firstStampClaimDate?: string
   createdAt: string
   updatedAt: string
+  socketPort?: number
+  pixelStreamUrl?: string
   wallets: Wallet[]
 }
 
