@@ -36,13 +36,6 @@ export default function ManagerManagement() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const { user } = useAuth()
 
-  const getSocketUrl = (socketPort?: number) => {
-    if (!socketPort) return 'Not assigned'
-    const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws'
-    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
-    return `${protocol}://${host}:${socketPort}`
-  }
-
   useEffect(() => {
     fetchManagers()
   }, [])
@@ -203,7 +196,9 @@ export default function ManagerManagement() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Manager Management</h1>
-          <p className="text-gray-600">Manage manager users and their permissions</p>
+          <p className="text-gray-600">
+            Manage manager users, permissions, socket port, and pixel_stream_url assignments
+          </p>
         </div>
         {canManageManagers() && (
           <button
@@ -328,10 +323,10 @@ export default function ManagerManagement() {
                   </div>
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Socket URL
+                  Socket Port
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Pixel Stream URL
+                  pixel_stream_url
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
@@ -363,7 +358,7 @@ export default function ManagerManagement() {
                     {manager.lastLoginAt ? new Date(manager.lastLoginAt).toLocaleDateString() : 'Never'}
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
-                    <span className="break-all">{getSocketUrl(manager.socketPort)}</span>
+                    <span>{manager.socketPort ?? 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
                     <span className="break-all">{manager.pixelStreamUrl || 'Not assigned'}</span>
@@ -374,6 +369,7 @@ export default function ManagerManagement() {
                         <button
                           onClick={() => handleEditManager(manager)}
                           className="text-primary-600 hover:text-primary-900"
+                          title="Edit manager including socket port and pixel_stream_url"
                         >
                           <Edit className="h-4 w-4" />
                         </button>
