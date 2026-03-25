@@ -47,6 +47,46 @@ export default function ManagerManagement() {
     }
   }
 
+  const sanitizeManualStreamAssignments = async (payload: any, currentUserId?: string) => {
+    const sanitizedPayload = { ...payload }
+    const skippedFields: string[] = []
+
+    const hasManualPort = typeof sanitizedPayload.socketPort === 'number' && Number.isFinite(sanitizedPayload.socketPort)
+    const hasManualUrl = typeof sanitizedPayload.pixelStreamUrl === 'string' && sanitizedPayload.pixelStreamUrl.trim().length > 0
+
+    if (!hasManualPort && !hasManualUrl) {
+      return { sanitizedPayload, skippedFields }
+    }
+
+    const allUsersResponse = await api.get('/users')
+    const allUsers = Array.isArray(allUsersResponse.data) ? allUsersResponse.data : []
+
+    if (hasManualPort) {
+      const duplicatePort = allUsers.some((record: any) =>
+        record?.id !== currentUserId && Number(record?.socketPort) === sanitizedPayload.socketPort
+      )
+      if (duplicatePort) {
+        delete sanitizedPayload.socketPort
+        skippedFields.push(`socket port ${payload.socketPort}`)
+      }
+    }
+
+    if (hasManualUrl) {
+      const normalizedUrl = sanitizedPayload.pixelStreamUrl.trim()
+      const duplicateUrl = allUsers.some((record: any) =>
+        record?.id !== currentUserId && String(record?.pixelStreamUrl || '').trim() === normalizedUrl
+      )
+      if (duplicateUrl) {
+        delete sanitizedPayload.pixelStreamUrl
+        skippedFields.push('pixel stream URL')
+      } else {
+        sanitizedPayload.pixelStreamUrl = normalizedUrl
+      }
+    }
+
+    return { sanitizedPayload, skippedFields }
+  }
+
   useEffect(() => {
     fetchManagers()
   }, [])
@@ -108,13 +148,22 @@ export default function ManagerManagement() {
         return
       }
       
+      const { sanitizedPayload, skippedFields } = await sanitizeManualStreamAssignments(
+        managerData,
+        editingManager?.id,
+      )
+
+      if (skippedFields.length > 0) {
+        toast('Duplicate stream values detected; skipped: ' + skippedFields.join(', '))
+      }
+
       if (editingManager) {
         // When editing, allow role change (whitelisted manager can set any role)
-        await api.patch(`/users/${editingManager.id}`, managerData)
+        await api.patch(`/users/${editingManager.id}`, sanitizedPayload)
         toast.success('User updated successfully')
       } else {
         // When creating, use role from form (whitelisted manager can set any role)
-        await api.post('/users', { ...managerData, role: managerData.role || 'manager' })
+        await api.post('/users', { ...sanitizedPayload, role: sanitizedPayload.role || 'manager' })
         toast.success('User created successfully')
       }
       setShowManagerModal(false)

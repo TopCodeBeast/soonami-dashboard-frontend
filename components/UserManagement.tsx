@@ -55,6 +55,46 @@ export default function UserManagement() {
     return `${protocol}://${host}:${socketPort}`
   }
 
+  const sanitizeManualStreamAssignments = async (payload: any, currentUserId?: string) => {
+    const sanitizedPayload = { ...payload }
+    const skippedFields: string[] = []
+
+    const hasManualPort = typeof sanitizedPayload.socketPort === 'number' && Number.isFinite(sanitizedPayload.socketPort)
+    const hasManualUrl = typeof sanitizedPayload.pixelStreamUrl === 'string' && sanitizedPayload.pixelStreamUrl.trim().length > 0
+
+    if (!hasManualPort && !hasManualUrl) {
+      return { sanitizedPayload, skippedFields }
+    }
+
+    const allUsersResponse = await api.get('/users')
+    const allUsers = Array.isArray(allUsersResponse.data) ? allUsersResponse.data : []
+
+    if (hasManualPort) {
+      const duplicatePort = allUsers.some((record: any) =>
+        record?.id !== currentUserId && Number(record?.socketPort) === sanitizedPayload.socketPort
+      )
+      if (duplicatePort) {
+        delete sanitizedPayload.socketPort
+        skippedFields.push(`socket port ${payload.socketPort}`)
+      }
+    }
+
+    if (hasManualUrl) {
+      const normalizedUrl = sanitizedPayload.pixelStreamUrl.trim()
+      const duplicateUrl = allUsers.some((record: any) =>
+        record?.id !== currentUserId && String(record?.pixelStreamUrl || '').trim() === normalizedUrl
+      )
+      if (duplicateUrl) {
+        delete sanitizedPayload.pixelStreamUrl
+        skippedFields.push('pixel stream URL')
+      } else {
+        sanitizedPayload.pixelStreamUrl = normalizedUrl
+      }
+    }
+
+    return { sanitizedPayload, skippedFields }
+  }
+
   useEffect(() => {
     fetchUsers()
   }, [])
@@ -121,14 +161,23 @@ export default function UserManagement() {
 
   const handleSaveUser = async (userData: any) => {
     try {
+      const { sanitizedPayload, skippedFields } = await sanitizeManualStreamAssignments(
+        userData,
+        editingUser?.id,
+      )
+
+      if (skippedFields.length > 0) {
+        toast('Duplicate stream values detected; skipped: ' + skippedFields.join(', '))
+      }
+
       if (editingUser) {
         // When editing, allow role change based on current user's permissions
         // Backend will enforce restrictions
-        await api.patch(`/users/${editingUser.id}`, userData)
+        await api.patch(`/users/${editingUser.id}`, sanitizedPayload)
         toast.success('User updated successfully')
       } else {
         // When creating, use role from form (restricted by getRoleOptions)
-        await api.post('/users', userData)
+        await api.post('/users', sanitizedPayload)
         toast.success('User created successfully')
       }
       setShowUserModal(false)
