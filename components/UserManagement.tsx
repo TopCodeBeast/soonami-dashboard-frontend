@@ -20,6 +20,7 @@ interface User {
   updatedAt: string
   socketPort?: number
   pixelStreamUrl?: string
+  gameSaveFile?: string
 }
 
 export default function UserManagement() {
@@ -36,6 +37,16 @@ export default function UserManagement() {
   const [sortField, setSortField] = useState<keyof User | null>(null)
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const { user } = useAuth()
+
+  const normalizeGameSaveFile = (value: unknown): string => {
+    if (typeof value === 'string') return value
+    if (value == null) return ''
+    try {
+      return JSON.stringify(value)
+    } catch {
+      return String(value)
+    }
+  }
 
   const getSocketUrl = (socketPort?: number) => {
     if (!socketPort) return 'Not assigned'
@@ -59,6 +70,7 @@ export default function UserManagement() {
         .map((userRecord: any) => ({
           ...userRecord,
           gem: Number(userRecord?.gem ?? 0),
+          gameSaveFile: normalizeGameSaveFile(userRecord?.gameSaveFile),
         }))
 
       setUsers(filteredUsers)
@@ -369,6 +381,9 @@ export default function UserManagement() {
                   Pixel Stream URL
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Game Save File
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -416,6 +431,9 @@ export default function UserManagement() {
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
                     <span className="break-all">{user.pixelStreamUrl || 'Not assigned'}</span>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    <span className="break-all">{user.gameSaveFile || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">

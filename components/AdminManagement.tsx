@@ -19,6 +19,7 @@ interface Admin {
   updatedAt: string
   socketPort?: number
   pixelStreamUrl?: string
+  gameSaveFile?: string
 }
 
 export default function AdminManagement() {
@@ -35,6 +36,16 @@ export default function AdminManagement() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const { user } = useAuth()
 
+  const normalizeGameSaveFile = (value: unknown): string => {
+    if (typeof value === 'string') return value
+    if (value == null) return ''
+    try {
+      return JSON.stringify(value)
+    } catch {
+      return String(value)
+    }
+  }
+
   useEffect(() => {
     fetchAdmins()
   }, [])
@@ -48,6 +59,7 @@ export default function AdminManagement() {
         .map((record: any) => ({
           ...record,
           gem: Number(record?.gem ?? 0),
+          gameSaveFile: normalizeGameSaveFile(record?.gameSaveFile),
         }))
       setAdmins(adminUsers)
     } catch (error) {
@@ -314,6 +326,9 @@ export default function AdminManagement() {
                   pixel_stream_url
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  gameSaveFile
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
                 </th>
               </tr>
@@ -347,6 +362,9 @@ export default function AdminManagement() {
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
                     <span className="break-all">{admin.pixelStreamUrl || 'Not assigned'}</span>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-900">
+                    <span className="break-all">{admin.gameSaveFile || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <div className="flex space-x-2">
