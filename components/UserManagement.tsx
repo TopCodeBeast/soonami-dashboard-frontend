@@ -381,7 +381,7 @@ export default function UserManagement() {
                   Pixel Stream URL
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Game Save File
+                  Game_Save_File
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Actions
