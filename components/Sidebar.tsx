@@ -115,8 +115,23 @@ export default function Sidebar() {
           label: 'User Tokens',
           icon: Key,
           roles: ['manager']
+        },
+        {
+          id: 'stream-instances',
+          label: 'Stream Instances',
+          icon: BarChart3,
+          roles: ['manager']
         }
       )
+    }
+
+    if (user?.role === 'admin') {
+      baseItems.push({
+        id: 'stream-instances',
+        label: 'Stream Instances',
+        icon: BarChart3,
+        roles: ['admin']
+      })
     }
 
     // Stripe Cards (Admin email only)

@@ -47,44 +47,14 @@ export default function ManagerManagement() {
     }
   }
 
-  const sanitizeManualStreamAssignments = async (payload: any, currentUserId?: string) => {
-    const sanitizedPayload = { ...payload }
-    const skippedFields: string[] = []
+  const prepareManualStreamAssignments = (payload: any) => {
+    const preparedPayload = { ...payload }
 
-    const hasManualPort = typeof sanitizedPayload.socketPort === 'number' && Number.isFinite(sanitizedPayload.socketPort)
-    const hasManualUrl = typeof sanitizedPayload.pixelStreamUrl === 'string' && sanitizedPayload.pixelStreamUrl.trim().length > 0
-
-    if (!hasManualPort && !hasManualUrl) {
-      return { sanitizedPayload, skippedFields }
+    if (typeof preparedPayload.pixelStreamUrl === 'string') {
+      preparedPayload.pixelStreamUrl = preparedPayload.pixelStreamUrl.trim()
     }
 
-    const allUsersResponse = await api.get('/users')
-    const allUsers = Array.isArray(allUsersResponse.data) ? allUsersResponse.data : []
-
-    if (hasManualPort) {
-      const duplicatePort = allUsers.some((record: any) =>
-        record?.id !== currentUserId && Number(record?.socketPort) === sanitizedPayload.socketPort
-      )
-      if (duplicatePort) {
-        delete sanitizedPayload.socketPort
-        skippedFields.push(`socket port ${payload.socketPort}`)
-      }
-    }
-
-    if (hasManualUrl) {
-      const normalizedUrl = sanitizedPayload.pixelStreamUrl.trim()
-      const duplicateUrl = allUsers.some((record: any) =>
-        record?.id !== currentUserId && String(record?.pixelStreamUrl || '').trim() === normalizedUrl
-      )
-      if (duplicateUrl) {
-        delete sanitizedPayload.pixelStreamUrl
-        skippedFields.push('pixel stream URL')
-      } else {
-        sanitizedPayload.pixelStreamUrl = normalizedUrl
-      }
-    }
-
-    return { sanitizedPayload, skippedFields }
+    return preparedPayload
   }
 
   useEffect(() => {
@@ -148,14 +118,7 @@ export default function ManagerManagement() {
         return
       }
       
-      const { sanitizedPayload, skippedFields } = await sanitizeManualStreamAssignments(
-        managerData,
-        editingManager?.id,
-      )
-
-      if (skippedFields.length > 0) {
-        toast('Duplicate stream values detected; skipped: ' + skippedFields.join(', '))
-      }
+      const sanitizedPayload = prepareManualStreamAssignments(managerData)
 
       if (editingManager) {
         // When editing, allow role change (whitelisted manager can set any role)

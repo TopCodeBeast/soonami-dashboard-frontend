@@ -55,32 +55,14 @@ export default function UserManagement() {
     return `${protocol}://${host}:${socketPort}`
   }
 
-  const sanitizeManualStreamAssignments = (payload: any) => {
-    const sanitizedPayload = { ...payload }
+  const prepareManualStreamAssignments = (payload: any) => {
+    const preparedPayload = { ...payload }
 
-    const hasValidManualPort =
-      typeof sanitizedPayload.socketPort === 'number' &&
-      Number.isInteger(sanitizedPayload.socketPort) &&
-      sanitizedPayload.socketPort > 0 &&
-      sanitizedPayload.socketPort <= 65535
-
-    if (
-      Object.prototype.hasOwnProperty.call(sanitizedPayload, 'socketPort') &&
-      !hasValidManualPort
-    ) {
-      delete sanitizedPayload.socketPort
+    if (typeof preparedPayload.pixelStreamUrl === 'string') {
+      preparedPayload.pixelStreamUrl = preparedPayload.pixelStreamUrl.trim()
     }
 
-    if (typeof sanitizedPayload.pixelStreamUrl === 'string') {
-      const normalizedUrl = sanitizedPayload.pixelStreamUrl.trim()
-      if (normalizedUrl.length > 0) {
-        sanitizedPayload.pixelStreamUrl = normalizedUrl
-      } else {
-        delete sanitizedPayload.pixelStreamUrl
-      }
-    }
-
-    return sanitizedPayload
+    return preparedPayload
   }
 
   useEffect(() => {
@@ -149,7 +131,7 @@ export default function UserManagement() {
 
   const handleSaveUser = async (userData: any) => {
     try {
-      const sanitizedPayload = sanitizeManualStreamAssignments(userData)
+      const sanitizedPayload = prepareManualStreamAssignments(userData)
 
       if (editingUser) {
         // When editing, allow role change based on current user's permissions
