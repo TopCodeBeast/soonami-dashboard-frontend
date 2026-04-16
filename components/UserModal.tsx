@@ -11,8 +11,6 @@ interface User {
   gem: number
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
-  socketPort?: number
-  pixelStreamUrl?: string
 }
 
 interface UserFormData {
@@ -21,8 +19,6 @@ interface UserFormData {
   gem: number
   role: 'manager' | 'admin' | 'user'
   isActive: boolean
-  socketPort?: number
-  pixelStreamUrl?: string
   gemTransactionReason?: string
 }
 
@@ -47,8 +43,6 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
         gem: user.gem || 0,
         role: user.role,
         isActive: user.isActive,
-        socketPort: user.socketPort,
-        pixelStreamUrl: user.pixelStreamUrl || '',
         gemTransactionReason: '',
       })
     } else {
@@ -58,8 +52,6 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
         gem: 0,
         role: defaultRole,
         isActive: true,
-        socketPort: undefined,
-        pixelStreamUrl: '',
         gemTransactionReason: '',
       })
     }
@@ -156,37 +148,6 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
             {errors.gem && (
               <p className="mt-1 text-sm text-red-600">{errors.gem.message}</p>
             )}
-          </div>
-
-          <div>
-            <label htmlFor="socketPort" className="block text-sm font-medium text-gray-700">
-              Socket Port
-            </label>
-            <input
-              {...register('socketPort', {
-                setValueAs: (value) => (value === '' ? undefined : Number(value)),
-                min: { value: 1, message: 'Socket port must be greater than 0' },
-                max: { value: 65535, message: 'Socket port must be 65535 or less' },
-              })}
-              type="number"
-              className="input"
-              placeholder="e.g. 7001"
-            />
-            {errors.socketPort && (
-              <p className="mt-1 text-sm text-red-600">{errors.socketPort.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="pixelStreamUrl" className="block text-sm font-medium text-gray-700">
-              pixel_stream_url
-            </label>
-            <input
-              {...register('pixelStreamUrl')}
-              type="text"
-              className="input"
-              placeholder="https://.../uiless.html?AutoPlayVideo=true"
-            />
           </div>
 
           <div>

@@ -1,8 +1,7 @@
 import axios from 'axios'
 import Cookies from 'js-cookie'
 
-// Use Python backend (port 8005) which proxies to TypeScript backend
-// Python backend handles token creation and activity tracking
+// Prefer direct Nest backend URL, but keep Python proxy fallback for legacy deployments.
 const API_URL = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_PYTHON_API_URL || 'http://localhost:8005'
 
 export const api = axios.create({
@@ -19,7 +18,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`
     }
-    // Dashboard: no token in DB, no expiry. Backend checks this header and skips createToken.
+    // Dashboard sessions are JWT-only; backend uses this header to skip DB token creation.
     config.headers['X-Frontend-Service'] = 'soonami-dashboard-frontend'
     return config
   },

@@ -221,7 +221,7 @@ export default function ManagerManagement() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Manager Management</h1>
           <p className="text-gray-600">
-            Manage manager users, permissions, socket port, and pixel_stream_url assignments
+            Manage manager accounts and review current stream assignment fields
           </p>
         </div>
         {canManageManagers() && (
@@ -350,7 +350,7 @@ export default function ManagerManagement() {
                   Socket Port
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  pixel_stream_url
+                  Pixel Stream URL
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Game_Save_File
@@ -399,7 +399,7 @@ export default function ManagerManagement() {
                         <button
                           onClick={() => handleEditManager(manager)}
                           className="text-primary-600 hover:text-primary-900"
-                          title="Edit manager including socket port and pixel_stream_url"
+                          title="Edit manager account"
                         >
                           <Edit className="h-4 w-4" />
                         </button>

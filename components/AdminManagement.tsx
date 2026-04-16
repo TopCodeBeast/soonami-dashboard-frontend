@@ -86,12 +86,21 @@ export default function AdminManagement() {
   }
 
   const handleEditAdmin = (admin: Admin) => {
+    if (!canManageAdmins()) {
+      toast.error('Only managers can edit admin accounts')
+      return
+    }
     setEditingAdmin(admin)
     setShowAdminModal(true)
   }
 
   const handleDeleteAdmin = async (adminId: string) => {
     if (!confirm('Are you sure you want to delete this admin?')) return
+
+    if (!canManageAdmins()) {
+      toast.error('Only managers can delete admin accounts')
+      return
+    }
 
     try {
       await api.delete(`/users/${adminId}`)
@@ -193,6 +202,8 @@ export default function AdminManagement() {
     return []
   }
 
+  const canManageAdmins = () => user?.role === 'manager'
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -208,16 +219,18 @@ export default function AdminManagement() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Admin Management</h1>
           <p className="text-gray-600">
-            Manage admin users, permissions, socket port, and pixel_stream_url assignments
+            Review admin accounts and current stream assignment fields
           </p>
         </div>
-        <button
-          onClick={handleCreateAdmin}
-          className="bg-primary-600 text-white px-4 py-2 rounded-md hover:bg-primary-700 flex items-center space-x-2"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Admin</span>
-        </button>
+        {canManageAdmins() && (
+          <button
+            onClick={handleCreateAdmin}
+            className="bg-primary-600 text-white px-4 py-2 rounded-md hover:bg-primary-700 flex items-center space-x-2"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Admin</span>
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -335,7 +348,7 @@ export default function AdminManagement() {
                   Socket Port
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  pixel_stream_url
+                  Pixel Stream URL
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Game_Save_File
@@ -379,21 +392,26 @@ export default function AdminManagement() {
                     <span className="break-all">{admin.gameSaveFile || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <div className="flex space-x-2">
-                      <button
-                        onClick={() => handleEditAdmin(admin)}
-                        className="text-primary-600 hover:text-primary-900"
-                        title="Edit admin including socket port and pixel_stream_url"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteAdmin(admin.id)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
+                    {canManageAdmins() ? (
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={() => handleEditAdmin(admin)}
+                          className="text-primary-600 hover:text-primary-900"
+                          title="Edit admin account"
+                        >
+                          <Edit className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteAdmin(admin.id)}
+                          className="text-red-600 hover:text-red-900"
+                          title="Delete admin account"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-gray-400 text-xs">View only</span>
+                    )}
                   </td>
                 </tr>
               ))}
