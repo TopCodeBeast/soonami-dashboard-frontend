@@ -41,7 +41,10 @@ export default function Home() {
       </div>
       
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">
+        <h2
+          className="two-line-title mx-auto mt-6 max-w-md text-center text-3xl font-extrabold text-gray-900 dark:text-white"
+          title="User Management System"
+        >
           User Management System
         </h2>
         <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-400">

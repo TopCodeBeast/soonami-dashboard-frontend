@@ -450,8 +450,8 @@ export default function HomeDashboard() {
           <div className={`p-3 rounded-xl ${color} shadow-sm`}>
             <Icon className="h-6 w-6 text-white" />
           </div>
-          <div className="ml-4">
-            <p className="text-sm font-medium text-gray-600">{title}</p>
+          <div className="ml-4 min-w-0">
+            <p className="two-line-title text-sm font-medium text-gray-600" title={title}>{title}</p>
             <p className="text-2xl font-bold text-gray-900">{value.toLocaleString()}</p>
             {change && (
               <div className="flex items-center mt-1">
@@ -491,12 +491,12 @@ export default function HomeDashboard() {
     
     return (
       <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow duration-200">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+        <div className="flex items-start justify-between gap-4 mb-6">
+          <div className="min-w-0">
+            <h3 className="two-line-title text-lg font-semibold text-gray-900" title={title}>{title}</h3>
             <p className="text-sm text-gray-500">Last {selectedPeriod === '7d' ? '7 days' : selectedPeriod === '30d' ? '30 days' : '90 days'}</p>
           </div>
-          <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+          <div className="flex flex-shrink-0 space-x-1 bg-gray-100 rounded-lg p-1">
             {(['7d', '30d', '90d'] as const).map((period) => (
               <button
                 key={period}

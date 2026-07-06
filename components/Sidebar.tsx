@@ -176,9 +176,12 @@ export default function Sidebar() {
         lg:translate-x-0 ${isCollapsed ? '-translate-x-full lg:translate-x-0' : 'translate-x-0'}
       `}>
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center justify-between gap-2 p-4 border-b border-gray-200 dark:border-gray-700">
           {!isCollapsed && (
-            <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h1
+              className="two-line-title min-w-0 flex-1 text-xl font-bold text-gray-900 dark:text-white"
+              title="Soonami Dashboard"
+            >
               Soonami Dashboard
             </h1>
           )}
@@ -254,8 +257,12 @@ export default function Sidebar() {
                       `}
                       title={isCollapsed ? item.label : undefined}
                     >
-                      <Icon className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
-                      {!isCollapsed && item.label}
+                      <Icon className={`h-5 w-5 shrink-0 ${isCollapsed ? '' : 'mr-3'}`} />
+                      {!isCollapsed && (
+                        <span className="two-line-title min-w-0 flex-1" title={item.label}>
+                          {item.label}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 )
@@ -276,8 +283,12 @@ export default function Sidebar() {
             `}
             title={isCollapsed ? 'Logout' : undefined}
           >
-            <LogOut className={`h-5 w-5 ${isCollapsed ? '' : 'mr-3'}`} />
-            {!isCollapsed && 'Logout'}
+            <LogOut className={`h-5 w-5 shrink-0 ${isCollapsed ? '' : 'mr-3'}`} />
+            {!isCollapsed && (
+              <span className="two-line-title min-w-0 flex-1" title="Logout">
+                Logout
+              </span>
+            )}
           </button>
         </div>
       </div>
