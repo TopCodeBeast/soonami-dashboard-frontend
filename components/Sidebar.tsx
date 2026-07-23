@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { 
   Home, 
   Users, 
-  BarChart3, 
   Settings, 
   LogOut, 
   Menu, 
@@ -29,12 +28,6 @@ export default function Sidebar() {
   const { user, logout } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
-
-  const socketUrl = user?.socketPort
-    ? `${typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws'}://${typeof window !== 'undefined' ? window.location.hostname : 'localhost'}:${user.socketPort}`
-    : 'Not assigned'
-
-  const pixelStreamUrl = user?.pixelStreamUrl || 'Not assigned'
 
   // Role-based menu items
   const getMenuItems = () => {
@@ -115,23 +108,8 @@ export default function Sidebar() {
           label: 'User Tokens',
           icon: Key,
           roles: ['manager']
-        },
-        {
-          id: 'stream-instances',
-          label: 'Stream Instances',
-          icon: BarChart3,
-          roles: ['manager']
         }
       )
-    }
-
-    if (user?.role === 'admin') {
-      baseItems.push({
-        id: 'stream-instances',
-        label: 'Stream Instances',
-        icon: BarChart3,
-        roles: ['admin']
-      })
     }
 
     // Stripe Cards (Admin email only)
@@ -222,12 +200,6 @@ export default function Sidebar() {
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-2 break-all">
-                  <span className="font-medium">Socket URL:</span> {socketUrl}
-                </p>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-1 break-all">
-                  <span className="font-medium">Pixel Stream URL:</span> {pixelStreamUrl}
-                </p>
               </div>
             </div>
           </div>

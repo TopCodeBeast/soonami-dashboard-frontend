@@ -17,8 +17,6 @@ interface Admin {
   lastLoginAt: string
   createdAt: string
   updatedAt: string
-  socketPort?: number
-  pixelStreamUrl?: string
   gameSaveFile?: string
 }
 
@@ -44,16 +42,6 @@ export default function AdminManagement() {
     } catch {
       return String(value)
     }
-  }
-
-  const prepareManualStreamAssignments = (payload: any) => {
-    const preparedPayload = { ...payload }
-
-    if (typeof preparedPayload.pixelStreamUrl === 'string') {
-      preparedPayload.pixelStreamUrl = preparedPayload.pixelStreamUrl.trim()
-    }
-
-    return preparedPayload
   }
 
   useEffect(() => {
@@ -120,13 +108,11 @@ export default function AdminManagement() {
         return
       }
       
-      const sanitizedPayload = prepareManualStreamAssignments(adminData)
-
       if (editingAdmin) {
-        await api.patch(`/users/${editingAdmin.id}`, sanitizedPayload)
+        await api.patch(`/users/${editingAdmin.id}`, adminData)
         toast.success('Admin updated successfully')
       } else {
-        await api.post('/users', { ...sanitizedPayload, role: 'admin' })
+        await api.post('/users', { ...adminData, role: 'admin' })
         toast.success('Admin created successfully')
       }
       setShowAdminModal(false)
@@ -219,7 +205,7 @@ export default function AdminManagement() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Admin Management</h1>
           <p className="text-gray-600">
-            Review admin accounts and current stream assignment fields
+            Review and manage admin accounts
           </p>
         </div>
         {canManageAdmins() && (
@@ -345,12 +331,6 @@ export default function AdminManagement() {
                   </div>
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Socket Port
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Pixel Stream URL
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Game_Save_File
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -381,12 +361,6 @@ export default function AdminManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {admin.lastLoginAt ? new Date(admin.lastLoginAt).toLocaleDateString() : 'Never'}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <span>{admin.socketPort ?? 'Not assigned'}</span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <span className="break-all">{admin.pixelStreamUrl || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
                     <span className="break-all">{admin.gameSaveFile || 'Not assigned'}</span>

@@ -18,8 +18,6 @@ interface Manager {
   lastLoginAt: string
   createdAt: string
   updatedAt: string
-  socketPort?: number
-  pixelStreamUrl?: string
   gameSaveFile?: string
 }
 
@@ -45,16 +43,6 @@ export default function ManagerManagement() {
     } catch {
       return String(value)
     }
-  }
-
-  const prepareManualStreamAssignments = (payload: any) => {
-    const preparedPayload = { ...payload }
-
-    if (typeof preparedPayload.pixelStreamUrl === 'string') {
-      preparedPayload.pixelStreamUrl = preparedPayload.pixelStreamUrl.trim()
-    }
-
-    return preparedPayload
   }
 
   useEffect(() => {
@@ -118,15 +106,13 @@ export default function ManagerManagement() {
         return
       }
       
-      const sanitizedPayload = prepareManualStreamAssignments(managerData)
-
       if (editingManager) {
         // When editing, allow role change (whitelisted manager can set any role)
-        await api.patch(`/users/${editingManager.id}`, sanitizedPayload)
+        await api.patch(`/users/${editingManager.id}`, managerData)
         toast.success('User updated successfully')
       } else {
         // When creating, use role from form (whitelisted manager can set any role)
-        await api.post('/users', { ...sanitizedPayload, role: sanitizedPayload.role || 'manager' })
+        await api.post('/users', { ...managerData, role: managerData.role || 'manager' })
         toast.success('User created successfully')
       }
       setShowManagerModal(false)
@@ -221,7 +207,7 @@ export default function ManagerManagement() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Manager Management</h1>
           <p className="text-gray-600">
-            Manage manager accounts and review current stream assignment fields
+            Review and manage manager accounts
           </p>
         </div>
         {canManageManagers() && (
@@ -347,12 +333,6 @@ export default function ManagerManagement() {
                   </div>
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Socket Port
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Pixel Stream URL
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Game_Save_File
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -383,12 +363,6 @@ export default function ManagerManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {manager.lastLoginAt ? new Date(manager.lastLoginAt).toLocaleDateString() : 'Never'}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <span>{manager.socketPort ?? 'Not assigned'}</span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <span className="break-all">{manager.pixelStreamUrl || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
                     <span className="break-all">{manager.gameSaveFile || 'Not assigned'}</span>

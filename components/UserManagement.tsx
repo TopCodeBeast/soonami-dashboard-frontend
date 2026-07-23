@@ -18,8 +18,6 @@ interface User {
   lastDailyRewardClaimDate?: string
   createdAt: string
   updatedAt: string
-  socketPort?: number
-  pixelStreamUrl?: string
   gameSaveFile?: string
 }
 
@@ -46,23 +44,6 @@ export default function UserManagement() {
     } catch {
       return String(value)
     }
-  }
-
-  const getSocketUrl = (socketPort?: number) => {
-    if (!socketPort) return 'Not assigned'
-    const protocol = typeof window !== 'undefined' && window.location.protocol === 'https:' ? 'wss' : 'ws'
-    const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
-    return `${protocol}://${host}:${socketPort}`
-  }
-
-  const prepareManualStreamAssignments = (payload: any) => {
-    const preparedPayload = { ...payload }
-
-    if (typeof preparedPayload.pixelStreamUrl === 'string') {
-      preparedPayload.pixelStreamUrl = preparedPayload.pixelStreamUrl.trim()
-    }
-
-    return preparedPayload
   }
 
   useEffect(() => {
@@ -131,16 +112,14 @@ export default function UserManagement() {
 
   const handleSaveUser = async (userData: any) => {
     try {
-      const sanitizedPayload = prepareManualStreamAssignments(userData)
-
       if (editingUser) {
         // When editing, allow role change based on current user's permissions
         // Backend will enforce restrictions
-        await api.patch(`/users/${editingUser.id}`, sanitizedPayload)
+        await api.patch(`/users/${editingUser.id}`, userData)
         toast.success('User updated successfully')
       } else {
         // When creating, use role from form (restricted by getRoleOptions)
-        await api.post('/users', sanitizedPayload)
+        await api.post('/users', userData)
         toast.success('User created successfully')
       }
       setShowUserModal(false)
@@ -387,12 +366,6 @@ export default function UserManagement() {
                   </div>
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Socket URL
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Pixel Stream URL
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Game_Save_File
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -437,12 +410,6 @@ export default function UserManagement() {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {user.lastDailyRewardClaimDate ? new Date(user.lastDailyRewardClaimDate).toLocaleDateString() : 'Never'}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <span className="break-all">{getSocketUrl(user.socketPort)}</span>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-900">
-                    <span className="break-all">{user.pixelStreamUrl || 'Not assigned'}</span>
                   </td>
                   <td className="px-6 py-4 text-sm text-gray-900">
                     <span className="break-all">{user.gameSaveFile || 'Not assigned'}</span>
