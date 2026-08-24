@@ -10,7 +10,6 @@ A modern, secure user management system built with Next.js and Tailwind CSS.
 - 🎨 Modern UI with Tailwind CSS
 - 📱 Responsive design
 - 🔄 Real-time updates
-- 🗃️ Read-only AI Spatial Phase 3.2 data explorer
 
 ## Getting Started
 
@@ -88,12 +87,6 @@ The frontend integrates with the NestJS backend API:
 - `POST /wallets` - Add wallet
 - `PATCH /wallets/:id` - Update wallet
 - `DELETE /wallets/:id` - Delete wallet
-- `GET /spatial-data/summary` - Get Phase 3.2 table counts (Admin/Manager)
-- `GET /spatial-data/tables/:table` - Browse approved Phase 3.2 rows (Admin/Manager)
-
-The **AI Spatial 3.2** sidebar item opens `/spatial-data`. It supports table
-selection, schema inspection, search, pagination, JSON details, and refresh.
-The page is read-only and does not expose database credentials to the browser.
 
 ## Tech Stack
 

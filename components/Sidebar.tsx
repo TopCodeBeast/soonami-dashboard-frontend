@@ -18,8 +18,7 @@ import {
   CreditCard,
   Calendar,
   MessageSquare,
-  Key,
-  Database
+  Key
 } from 'lucide-react'
 import ThemeToggle from './ThemeToggle'
 import { isAdminEmail } from '@/lib/admin-email'
@@ -62,12 +61,6 @@ export default function Sidebar() {
         label: 'Analytics Chat',
         icon: MessageSquare,
         roles: ['admin', 'manager', 'user']
-      },
-      {
-        id: 'spatial-data',
-        label: 'AI Spatial 3.2',
-        icon: Database,
-        roles: ['admin', 'manager']
       }
     ]
 
