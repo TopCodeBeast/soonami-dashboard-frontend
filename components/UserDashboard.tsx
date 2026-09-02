@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
@@ -32,20 +32,7 @@ export default function UserDashboard() {
   const [showWalletModal, setShowWalletModal] = useState(false)
   const [editingWallet, setEditingWallet] = useState<Wallet | null>(null)
 
-  useEffect(() => {
-    console.log('🔄 UserDashboard mounted, fetching wallets...')
-    fetchWallets(true)
-  }, [])
-
-  // Re-fetch wallets when user changes
-  useEffect(() => {
-    if (user) {
-      console.log('👤 User changed, re-fetching wallets for user:', user.id)
-      fetchWallets(true)
-    }
-  }, [user?.id])
-
-  const fetchWallets = async (isInitialLoad = false) => {
+  const fetchWallets = useCallback(async (isInitialLoad = false) => {
     try {
       console.log('📡 Fetching wallets from /wallets endpoint...')
       
@@ -117,7 +104,12 @@ export default function UserDashboard() {
         setLoading(false)
       }
     }
-  }
+  }, [user])
+
+  useEffect(() => {
+    console.log('🔄 UserDashboard user changed, fetching wallets...')
+    void fetchWallets(true)
+  }, [fetchWallets])
 
   const handleCreateWallet = async (walletData: any) => {
     try {

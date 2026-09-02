@@ -217,7 +217,7 @@ export default function StampStatus() {
           <div className="flex items-center space-x-2">
             <Gift className="h-6 w-6 text-purple-600 animate-bounce" />
             <p className="text-base font-bold text-purple-900">
-              🎉 Day 7 Complete! You've earned your reward! 🎉
+              🎉 Day 7 Complete! You’ve earned your reward! 🎉
             </p>
           </div>
           <p className="text-sm text-purple-700 mt-2">

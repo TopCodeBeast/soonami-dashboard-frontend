@@ -262,10 +262,10 @@ export default function AnalyticsChat() {
             <div className="mt-4 text-xs space-y-2">
               <p className="font-semibold">Try asking:</p>
               <ul className="list-disc list-inside space-y-1 text-left max-w-md mx-auto">
-                <li>"What's my play time?"</li>
-                <li>"How many times have I logged in?"</li>
-                <li>"Show me my purchases"</li>
-                <li>"What's the most bought item?" (admin)</li>
+                <li>“What’s my play time?”</li>
+                <li>“How many times have I logged in?”</li>
+                <li>“Show me my purchases”</li>
+                <li>“What’s the most bought item?” (admin)</li>
               </ul>
             </div>
           </div>
@@ -358,7 +358,7 @@ export default function AnalyticsChat() {
           </button>
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-          💡 Try: "My play time", "Most bought item", "Average daily logins"
+            💡 Try: “My play time”, “Most bought item”, “Average daily logins”
         </p>
       </div>
     </div>

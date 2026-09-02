@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
@@ -98,6 +98,37 @@ interface DashboardStats {
   recentActivities: RecentActivity[]
 }
 
+const generateMockChartData = (period: string, type: 'login' | 'registration'): ChartData[] => {
+  const days = period === '7d' ? 7 : period === '30d' ? 30 : 90
+  const data: ChartData[] = []
+
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date()
+    date.setDate(date.getDate() - i)
+
+    // Generate realistic mock data with trends
+    let baseCount
+    if (type === 'login') {
+      baseCount = Math.floor(Math.random() * 150) + 80
+      // Add some trending behavior
+      if (i < days * 0.3) baseCount += 20 // Recent days higher
+    } else {
+      baseCount = Math.floor(Math.random() * 30) + 10
+      // Registration tends to be higher on weekdays
+      if (date.getDay() >= 1 && date.getDay() <= 5) baseCount += 15
+    }
+
+    const weekendMultiplier = date.getDay() === 0 || date.getDay() === 6 ? 0.6 : 1
+
+    data.push({
+      date: date.toISOString().split('T')[0],
+      count: Math.floor(baseCount * weekendMultiplier)
+    })
+  }
+
+  return data
+}
+
 export default function HomeDashboard() {
   const [topSpendersPage, setTopSpendersPage] = useState(1)
   const [transactionsPage, setTransactionsPage] = useState(1)
@@ -119,10 +150,6 @@ export default function HomeDashboard() {
   const [loading, setLoading] = useState(true)
   const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d'>('7d')
 
-  useEffect(() => {
-    fetchDashboardData()
-  }, [selectedPeriod, user])
-
   // Reset pagination when data changes
   useEffect(() => {
     setTopSpendersPage(1)
@@ -130,7 +157,7 @@ export default function HomeDashboard() {
     setActivitiesPage(1)
   }, [stats.topGemSpenders.length, stats.gemTransactions.length, stats.recentActivities.length])
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       setLoading(true)
       
@@ -289,38 +316,11 @@ export default function HomeDashboard() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [selectedPeriod, user])
 
-  const generateMockChartData = (period: string, type: 'login' | 'registration'): ChartData[] => {
-    const days = period === '7d' ? 7 : period === '30d' ? 30 : 90
-    const data: ChartData[] = []
-    
-    for (let i = days - 1; i >= 0; i--) {
-      const date = new Date()
-      date.setDate(date.getDate() - i)
-      
-      // Generate realistic mock data with trends
-      let baseCount
-      if (type === 'login') {
-        baseCount = Math.floor(Math.random() * 150) + 80
-        // Add some trending behavior
-        if (i < days * 0.3) baseCount += 20 // Recent days higher
-      } else {
-        baseCount = Math.floor(Math.random() * 30) + 10
-        // Registration tends to be higher on weekdays
-        if (date.getDay() >= 1 && date.getDay() <= 5) baseCount += 15
-      }
-      
-      const weekendMultiplier = date.getDay() === 0 || date.getDay() === 6 ? 0.6 : 1
-      
-      data.push({
-        date: date.toISOString().split('T')[0],
-        count: Math.floor(baseCount * weekendMultiplier)
-      })
-    }
-    
-    return data
-  }
+  useEffect(() => {
+    void fetchDashboardData()
+  }, [fetchDashboardData])
 
   const getChartData = (data: ChartData[], label: string, color: string) => {
     return {
@@ -554,7 +554,7 @@ export default function HomeDashboard() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-gray-600">Welcome back! Here's what's happening with your users.</p>
+          <p className="text-gray-600">Welcome back! Here’s what’s happening with your users.</p>
         </div>
         <div className="flex items-center space-x-2 text-sm text-gray-500">
           <Calendar className="h-4 w-4" />

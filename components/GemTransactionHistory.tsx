@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
@@ -57,13 +57,7 @@ export default function GemTransactionHistory() {
   const [userTransactions, setUserTransactions] = useState<GemTransaction[]>([])
   const [loadingTransactions, setLoadingTransactions] = useState(false)
 
-  useEffect(() => {
-    if (user) {
-      fetchTransactions()
-    }
-  }, [user, filter])
-
-  const fetchTransactions = async () => {
+  const fetchTransactions = useCallback(async () => {
     try {
       setLoading(true)
       const params = new URLSearchParams()
@@ -85,7 +79,13 @@ export default function GemTransactionHistory() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [filter])
+
+  useEffect(() => {
+    if (user) {
+      void fetchTransactions()
+    }
+  }, [fetchTransactions, user])
 
   // Calculate user stats (group by user)
   const userStatsMap = new Map<string, {

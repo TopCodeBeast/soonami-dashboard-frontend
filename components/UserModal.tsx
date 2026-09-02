@@ -55,7 +55,7 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
         gemTransactionReason: '',
       })
     }
-  }, [user, reset])
+  }, [defaultRole, reset, user])
 
   const handleFormSubmit = async (data: UserFormData) => {
     setIsLoading(true)

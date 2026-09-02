@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import api from '@/lib/api'
 import toast from 'react-hot-toast'
@@ -20,6 +20,16 @@ interface Admin {
   gameSaveFile?: string
 }
 
+const normalizeGameSaveFile = (value: unknown): string => {
+  if (typeof value === 'string') return value
+  if (value == null) return ''
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return String(value)
+  }
+}
+
 export default function AdminManagement() {
   const [admins, setAdmins] = useState<Admin[]>([])
   const [loading, setLoading] = useState(true)
@@ -34,21 +44,7 @@ export default function AdminManagement() {
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc')
   const { user } = useAuth()
 
-  const normalizeGameSaveFile = (value: unknown): string => {
-    if (typeof value === 'string') return value
-    if (value == null) return ''
-    try {
-      return JSON.stringify(value)
-    } catch {
-      return String(value)
-    }
-  }
-
-  useEffect(() => {
-    fetchAdmins()
-  }, [])
-
-  const fetchAdmins = async () => {
+  const fetchAdmins = useCallback(async () => {
     try {
       setLoading(true)
       const response = await api.get('/users')
@@ -66,7 +62,11 @@ export default function AdminManagement() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    void fetchAdmins()
+  }, [fetchAdmins])
 
   const handleCreateAdmin = () => {
     setEditingAdmin(null)

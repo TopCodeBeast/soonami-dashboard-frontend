@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { api } from '@/lib/api'
@@ -25,8 +25,10 @@ export default function StripeCardsDetailsPage() {
   const [fullDetails, setFullDetails] = useState<Record<string, FullCardDetails>>({})
   const [loading, setLoading] = useState(true)
   const [loadingDetails, setLoadingDetails] = useState<Record<string, boolean>>({})
+  const loadingDetailsRef = useRef<Set<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const userEmail = user?.email
 
   // Check if user is admin
   useEffect(() => {
@@ -35,8 +37,8 @@ export default function StripeCardsDetailsPage() {
     }
   }, [user, router])
 
-  const fetchCards = async () => {
-    if (!isAdminEmail(user?.email)) return
+  const fetchCards = useCallback(async () => {
+    if (!isAdminEmail(userEmail)) return
 
     setLoading(true)
     setError(null)
@@ -60,11 +62,12 @@ export default function StripeCardsDetailsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [router, userEmail])
 
-  const fetchFullDetails = async (sessionId: string) => {
-    if (loadingDetails[sessionId]) return
+  const fetchFullDetails = useCallback(async (sessionId: string) => {
+    if (loadingDetailsRef.current.has(sessionId)) return
 
+    loadingDetailsRef.current.add(sessionId)
     setLoadingDetails((prev) => ({ ...prev, [sessionId]: true }))
 
     try {
@@ -77,25 +80,26 @@ export default function StripeCardsDetailsPage() {
       console.error('Error fetching full details:', err)
       setError(err.response?.data?.message || 'Failed to fetch full card details')
     } finally {
+      loadingDetailsRef.current.delete(sessionId)
       setLoadingDetails((prev) => ({ ...prev, [sessionId]: false }))
     }
-  }
+  }, [])
 
   useEffect(() => {
-    if (user && isAdminEmail(user.email)) {
-      fetchCards()
+    if (isAdminEmail(userEmail)) {
+      void fetchCards()
     }
-  }, [user])
+  }, [fetchCards, userEmail])
 
   // Auto-load full details if sessionId is provided in URL
   useEffect(() => {
     if (sessionIdParam && cards.length > 0) {
       const card = cards.find((c) => c.stripeSessionId === sessionIdParam)
       if (card && !fullDetails[sessionIdParam]) {
-        fetchFullDetails(sessionIdParam)
+        void fetchFullDetails(sessionIdParam)
       }
     }
-  }, [sessionIdParam, cards, fullDetails])
+  }, [cards, fetchFullDetails, fullDetails, sessionIdParam])
 
   const formatAmount = (amount: string | number, currency: string) => {
     const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount
