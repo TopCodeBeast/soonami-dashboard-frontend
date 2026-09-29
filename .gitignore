@@ -2,12 +2,8 @@
 
 # Environment variables (SECURITY - NEVER COMMIT)
 .env
-.env.local
-.env.development
-.env.production
-.env.test
-.env.staging
-.env.*.local
+.env.*
+!.env.example
 
 # Dependencies
 /node_modules
