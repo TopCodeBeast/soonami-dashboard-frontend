@@ -4,6 +4,7 @@ import Cookies from 'js-cookie'
 const API_URL = process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_PYTHON_API_URL || 'http://localhost:8005'
 const FRONTEND = 'soonami-dashboard-frontend'
 let sessionGeneration = 0
+const sessionInvalidationListeners = new Set<() => void>()
 
 type Session = { generation: number; refresh?: string; access?: string }
 type SessionRequest = InternalAxiosRequestConfig & { _session?: Session; _retry?: boolean }
@@ -25,6 +26,12 @@ export function clearSessionTokens() {
   sessionGeneration++
   Cookies.remove('accessToken')
   Cookies.remove('refreshToken')
+  sessionInvalidationListeners.forEach(listener => listener())
+}
+
+export function subscribeSessionInvalidation(listener: () => void) {
+  sessionInvalidationListeners.add(listener)
+  return () => { sessionInvalidationListeners.delete(listener) }
 }
 
 export function setSessionTokens(access: string, refresh: string) {
@@ -103,8 +110,12 @@ api.interceptors.response.use(response => {
   assertCurrent(request?._session)
   // A rejected login/code is not an expired protected request. Never replay it
   // or log the current user out merely because another login attempt failed.
-  const authAction = /\/auth\/(?:login|direct-login|verify-code|request-code|refresh|logout)(?:[?#]|$)/.test(request?.url || '')
-  if (error.response?.status !== 401 || !request || request._retry || authAction || !request._session?.refresh) {
+  const authAction = /\/auth\/(?:login|direct-login|verify-code|request-code|revoke-all-sessions|refresh|logout)(?:[?#]|$)/.test(request?.url || '')
+  if (error.response?.status !== 401 || !request || authAction) {
+    throw error
+  }
+  if (request._retry || !request._session?.refresh) {
+    clearSessionTokens()
     throw error
   }
   request._retry = true

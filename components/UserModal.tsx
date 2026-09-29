@@ -94,10 +94,18 @@ export default function UserModal({ user, onClose, onSave, title, defaultRole = 
                   message: 'Invalid email address'
                 }
               })}
+              id="email"
               type="email"
+              readOnly={Boolean(user)}
+              aria-describedby={user ? 'email-help' : undefined}
               className="input"
               placeholder="Enter email"
             />
+            {user && (
+              <p id="email-help" className="mt-1 text-xs text-gray-500">
+                Sign-in email cannot be changed after account creation.
+              </p>
+            )}
             {errors.email && (
               <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
             )}

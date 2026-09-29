@@ -32,7 +32,8 @@ cp env.example .env.local
 
 3. Update the API URL in `.env.local`:
 ```
-NEXT_PUBLIC_API_URL=http://localhost:3001
+NEXT_PUBLIC_API_URL=http://127.0.0.1:5001
+NEXT_PUBLIC_PYTHON_API_URL=http://127.0.0.1:8005
 ```
 
 4. Start the development server:
@@ -40,7 +41,10 @@ NEXT_PUBLIC_API_URL=http://localhost:3001
 npm run dev
 ```
 
-5. Open [http://localhost:3000](http://localhost:3000) in your browser.
+5. Open [http://127.0.0.1:5000](http://127.0.0.1:5000) in your browser.
+
+Public API addresses are included in the production build. Rebuild after changing
+them, then start with `npm run start -- --hostname 127.0.0.1 --port 5000`.
 
 ## Features
 

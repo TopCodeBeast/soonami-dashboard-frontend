@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react'
 import Cookies from 'js-cookie'
-import api, { clearSessionTokens, setSessionTokens, logoutSession } from '@/lib/api'
+import api, { clearSessionTokens, setSessionTokens, logoutSession, subscribeSessionInvalidation } from '@/lib/api'
 
 interface User {
   id: string
@@ -47,6 +47,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const activityIntervalRef = useRef<NodeJS.Timeout | null>(null)
   const lastActivityRef = useRef<number>(Date.now())
 
+  // Any protected request can discover a revoked login, including page loads.
+  // Keep React's authority in sync with the API's generation-checked credentials.
+  useEffect(() => subscribeSessionInvalidation(() => setUser(null)), [])
+
   // Activity heartbeat - send every 2 minutes
   useEffect(() => {
     const sendActivity = async () => {
@@ -56,16 +60,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         await api.get('/auth/activity')
         lastActivityRef.current = Date.now()
-      } catch (error: any) {
-        // If token expired, clear it
-        if (error.response?.status === 401) {
-          clearSessionTokens()
-          setUser(null)
-          if (activityIntervalRef.current) {
-            clearInterval(activityIntervalRef.current)
-            activityIntervalRef.current = null
-          }
-        }
+      } catch {
+        // The API invalidates terminal failures. A delayed catch must not clear
+        // a newer login; temporary outages leave the current session intact.
       }
     }
 
@@ -102,16 +99,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await api.get('/auth/activity')
         lastActivityRef.current = Date.now()
         console.log('✅ Activity updated via user interaction')
-      } catch (error: any) {
-        // If token expired, clear it
-        if (error.response?.status === 401) {
-          clearSessionTokens()
-          setUser(null)
-          if (activityIntervalRef.current) {
-            clearInterval(activityIntervalRef.current)
-            activityIntervalRef.current = null
-          }
-        }
+      } catch {
+        // Session invalidation is handled once by the API's current-login check.
       }
     }
 
@@ -199,12 +188,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             wallets: response.data?.wallets ?? [],
           })
           lastActivityRef.current = Date.now()
-        } catch (error: any) {
-          console.error('Auth initialization failed:', error)
-          // Only clear tokens if it's an authentication error
-          if (error.response?.status === 401) {
-            clearSessionTokens()
-          }
+        } catch {
+          // The shared API handles terminal login failures; an old response
+          // cannot clear credentials established while initialization awaited.
         }
       }
       setLoading(false)
