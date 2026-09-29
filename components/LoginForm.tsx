@@ -45,15 +45,13 @@ export default function LoginForm() {
     setIsLoading(true)
     setLoginError('') // Clear previous errors
     try {
-      // Verify code and login through Python backend
-      // Python backend handles token creation via TypeScript backend
+      // The account service verifies the code and current staff authority.
       const response = await api.post('/auth/verify-code', {
         email: email,
         code: data.code,
       })
       
-      // Python backend returns: { ok, user_id, remote, is_first_login, stamp_info, accessToken, refreshToken, user }
-      if (response.data.accessToken && response.data.user) {
+      if (response.data?.accessToken && response.data?.refreshToken && response.data?.user?.id) {
         const user = response.data.user
         
         // Login successful - use tokens from Python backend response
@@ -64,23 +62,14 @@ export default function LoginForm() {
         })
         toast.success(`✅ Logged in as ${user.name || email}`)
         router.push('/dashboard')
-      } else if (response.data.ok) {
-        // Fallback: if response is ok but no tokens, still proceed
-        toast.success(`✅ Logged in`)
-        router.push('/dashboard')
+      } else {
+        throw new Error('Login did not return a valid session. Please try again.')
       }
     } catch (error: any) {
       // Get error message from backend response
       // NestJS ConflictException (409) returns: { statusCode: 409, message: "..." }
       // NestJS UnauthorizedException (401) returns: { statusCode: 401, message: "..." }
       let errorMessage = 'Invalid or expired verification code'
-      
-      console.log('🔍 Login error details:', {
-        status: error.response?.status,
-        statusText: error.response?.statusText,
-        data: error.response?.data,
-        fullError: error
-      })
       
       if (error.response?.data) {
         const responseData = error.response.data
@@ -98,8 +87,6 @@ export default function LoginForm() {
       } else if (error.message) {
         errorMessage = error.message
       }
-      
-      console.log('📝 Final error message:', errorMessage)
       
       setLoginError(errorMessage)
       toast.error(errorMessage)

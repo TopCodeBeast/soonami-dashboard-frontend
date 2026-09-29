@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react'
 import Cookies from 'js-cookie'
-import api from '@/lib/api'
+import api, { clearSessionTokens, setSessionTokens, logoutSession } from '@/lib/api'
 
 interface User {
   id: string
@@ -59,8 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (error: any) {
         // If token expired, clear it
         if (error.response?.status === 401) {
-          Cookies.remove('accessToken')
-          Cookies.remove('refreshToken')
+          clearSessionTokens()
           setUser(null)
           if (activityIntervalRef.current) {
             clearInterval(activityIntervalRef.current)
@@ -106,8 +105,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (error: any) {
         // If token expired, clear it
         if (error.response?.status === 401) {
-          Cookies.remove('accessToken')
-          Cookies.remove('refreshToken')
+          clearSessionTokens()
           setUser(null)
           if (activityIntervalRef.current) {
             clearInterval(activityIntervalRef.current)
@@ -167,8 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // If more than 5 minutes inactive, token should be expired
         if (timeSinceLastActivity > 5 * 60 * 1000) {
           // Token likely expired, clear it
-          Cookies.remove('accessToken')
-          Cookies.remove('refreshToken')
+          clearSessionTokens()
           setUser(null)
         }
       }
@@ -206,8 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.error('Auth initialization failed:', error)
           // Only clear tokens if it's an authentication error
           if (error.response?.status === 401) {
-            Cookies.remove('accessToken')
-            Cookies.remove('refreshToken')
+            clearSessionTokens()
           }
         }
       }
@@ -222,8 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const response = await api.post('/auth/login', { email, password })
       const { accessToken, refreshToken, user: userData } = response.data
 
-      Cookies.set('accessToken', accessToken, { expires: 1 })
-      Cookies.set('refreshToken', refreshToken, { expires: 7 })
+      setSessionTokens(accessToken, refreshToken)
       setUser({
         ...userData,
         gem: Number(userData?.gem ?? 0),
@@ -238,8 +233,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const { accessToken, refreshToken, user: userData } = data
 
-      Cookies.set('accessToken', accessToken, { expires: 1 })
-      Cookies.set('refreshToken', refreshToken, { expires: 7 })
+      setSessionTokens(accessToken, refreshToken)
       setUser({
         ...userData,
         gem: Number(userData?.gem ?? 0),
@@ -275,28 +269,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = async () => {
-    const token = Cookies.get('accessToken')
-    
-    // Call logout endpoint to expire token on backend
-    if (token) {
-      try {
-        await api.post('/auth/logout')
-      } catch (error: any) {
-        console.error('Logout API call failed:', error)
-        // Continue with logout anyway
-      }
-    }
-
-    // Clear activity interval
     if (activityIntervalRef.current) {
       clearInterval(activityIntervalRef.current)
       activityIntervalRef.current = null
     }
-
-    // Clear tokens and user
-    Cookies.remove('accessToken')
-    Cookies.remove('refreshToken')
     setUser(null)
+    await logoutSession()
   }
 
   const isAdmin = user?.role === 'admin'
