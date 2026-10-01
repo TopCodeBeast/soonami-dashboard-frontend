@@ -59,7 +59,7 @@ export async function logoutSession() {
   }
 }
 
-export const api = axios.create({ baseURL: API_URL, headers: { 'Content-Type': 'application/json' } })
+export const api = axios.create({ baseURL: API_URL, withCredentials: true, headers: { 'Content-Type': 'application/json' } })
 
 api.interceptors.request.use(config => {
   const request = config as SessionRequest
