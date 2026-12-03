@@ -46,6 +46,11 @@ npm run dev
 Public API addresses are included in the production build. Rebuild after changing
 them, then start with `npm run start -- --hostname 127.0.0.1 --port 5000`.
 
+Admins and managers can open **Feedback Inbox** and **Feedback Database** from the
+dashboard menu. These links open the player site configured by
+`NEXT_PUBLIC_PYTHON_API_URL` and use the staff account signed in there. Set this
+value to the player URL for the dashboard's environment before building.
+
 ## Features
 
 ### Authentication

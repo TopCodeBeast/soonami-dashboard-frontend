@@ -50,7 +50,7 @@ export default function DashboardLayout({
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex">
       <Sidebar />
       <div className="flex-1 lg:ml-64">
-        <main className="p-6">
+        <main className="p-6 pt-16 lg:pt-6">
           {children}
         </main>
       </div>

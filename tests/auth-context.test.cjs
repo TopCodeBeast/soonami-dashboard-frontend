@@ -101,3 +101,38 @@ test('a protected retry rejected after renewal clears React staff state', async 
   assert.equal(h.cookies.get('accessToken'), undefined);
   assert.deepEqual(h.redirects, ['/']);
 });
+
+test('the dashboard menu opens both feedback views for admins and managers', t => {
+  const previous = process.env.NEXT_PUBLIC_PYTHON_API_URL;
+  process.env.NEXT_PUBLIC_PYTHON_API_URL = 'https://pc5.example.invalid/api/';
+  let role = 'admin', root;
+  t.after(() => {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_PYTHON_API_URL;
+    else process.env.NEXT_PUBLIC_PYTHON_API_URL = previous;
+    act(() => root?.unmount());
+  });
+  const { default: Sidebar } = loadSource('components/Sidebar.tsx', {
+    '@/contexts/AuthContext': { useAuth: () => ({ user: { role } }) },
+    'next/navigation': { useRouter: () => ({}), usePathname: () => '/dashboard' },
+    'next/link': props => React.createElement('a', props),
+    './ThemeToggle': () => null, '@/lib/admin-email': { isAdminEmail: () => false },
+  });
+  act(() => { root = create(React.createElement(Sidebar)); });
+  for (role of ['admin', 'user', 'manager']) {
+    act(() => root.update(React.createElement(Sidebar)));
+    const links = root.root.findAll(node => node.type === 'a' && node.props.href.includes('#feedback/'));
+    assert.deepEqual(links.map(link => [link.props['aria-label'], link.props.href]), role === 'user' ? [] : [
+      ['Feedback Inbox', 'https://pc5.example.invalid/#feedback/inbox'],
+      ['Feedback Database', 'https://pc5.example.invalid/#feedback/database'],
+    ]);
+  }
+  const menuButton = () => root.root.find(node => node.type === 'button' && node.props['aria-controls'] === 'dashboard-sidebar');
+  act(() => menuButton().props.onClick());
+  assert.equal(menuButton().props['aria-expanded'], false);
+  const drawer = root.root.findByProps({ id: 'dashboard-sidebar' });
+  assert.equal(drawer.findAllByType('button').includes(menuButton()), false);
+  assert.equal(drawer.findAll(node => node.type === 'span' && node.children[0] === 'Feedback Database').length, 1,
+    'the desktop menu still has its label after closing the mobile drawer');
+  act(() => menuButton().props.onClick());
+  assert.equal(menuButton().props['aria-expanded'], true);
+});
